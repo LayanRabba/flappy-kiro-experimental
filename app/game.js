@@ -36,20 +36,20 @@
   const GHOST_START_Y = 280; // px
   const GHOST_WIDTH = 48; // px; the sprite is pre-scaled once on load to this width
 
-  const COLOR_SKY_TOP = '#070b1f';
-  const COLOR_SKY_BOTTOM = '#1b2f5e';
-  const COLOR_GROUND = '#141b33';
-  const COLOR_GROUND_TOP = '#3d5a8c';
-  const COLOR_GROUND_DARK = '#0d1224';
-  const COLOR_CLOUD = '#ffffff';
-  const COLOR_CLOUD_SHADE = '#dcecef';
-  const COLOR_PIPE = '#2f8fbf';
-  const COLOR_PIPE_LIGHT = '#8fdcf5';
-  const COLOR_PIPE_DARK = '#1f6489';
-  const COLOR_PIPE_OUTLINE = '#081c2c';
+  let COLOR_SKY_TOP = '#070b1f';
+  let COLOR_SKY_BOTTOM = '#1b2f5e';
+  let COLOR_GROUND = '#141b33';
+  let COLOR_GROUND_TOP = '#3d5a8c';
+  let COLOR_GROUND_DARK = '#0d1224';
+  let COLOR_CLOUD = '#ffffff';
+  let COLOR_CLOUD_SHADE = '#dcecef';
+  let COLOR_PIPE = '#2f8fbf';
+  let COLOR_PIPE_LIGHT = '#8fdcf5';
+  let COLOR_PIPE_DARK = '#1f6489';
+  let COLOR_PIPE_OUTLINE = '#081c2c';
   const COLOR_TEXT = '#ffffff';
   const COLOR_TEXT_OUTLINE = '#000000';
-  const COLOR_TITLE = '#ffd23f'; // warm yellow highlight for the title
+  let COLOR_TITLE = '#ffd23f'; // warm yellow highlight for the title
   const COLOR_PANEL = 'rgba(0, 0, 0, 0.55)';
   const COLOR_PANEL_BORDER = '#ffffff';
   const FONT = '"Press Start 2P", "Courier New", monospace';
@@ -77,7 +77,21 @@
   const PANEL_HEIGHT = 235; // px
   const PANEL_BORDER_WIDTH = 4; // px
 
+  // ---- Experimental tuning (visual/audio only; physics constants above are untouched) ----
+  const STAR_COUNT = 40;
+  const STAR_DRIFT_FRACTION = 0.05; // of PIPE_SPEED
+  const PARTICLE_POOL = 120;
+  const FLAP_ANIM_SECONDS = 0.18; // s of wing frames after a flap
+  const SCORE_POP_SECONDS = 0.25; // s
+  const MILESTONE_EVERY = 10; // Score step that plays the achievement sound and flashes the screen
+  const FLASH_SECONDS = 0.35; // s
+  const FLASH_MAX_ALPHA = 0.35;
+  const PERF_REFRESH_FRAMES = 20; // frames between overlay text refreshes
+  const FONT_SIZE_PERF = 11; // px
   const L = window.FlappyLogic; // pure helpers from logic.js (loaded first)
+  const T = window.FlappyThemes;
+  const FX = window.FlappyFx;
+  const query = new URLSearchParams(window.location.search);
   const GROUND_Y = CANVAS_HEIGHT - GROUND_HEIGHT;
   const GAP_OPTS = {
     canvasHeight: CANVAS_HEIGHT,
@@ -100,10 +114,26 @@
   ctx.imageSmoothingEnabled = false; // crisp pixel art
 
   // Created once at startup (not per frame); runs from the top of the sky down to the ground.
-  const skyGradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT - GROUND_HEIGHT);
-  skyGradient.addColorStop(0, COLOR_SKY_TOP);
-  skyGradient.addColorStop(1, COLOR_SKY_BOTTOM);
-
+  let skyGradient = null;
+  function buildSkyGradient() {
+    skyGradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT - GROUND_HEIGHT);
+    skyGradient.addColorStop(0, COLOR_SKY_TOP);
+    skyGradient.addColorStop(1, COLOR_SKY_BOTTOM);
+  }
+  let themeName = 'midnight';
+  let theme = T.getTheme(themeName);
+  // Swaps palette colours only; the gradient is rebuilt once per change, never per frame.
+  function applyTheme(name) {
+    themeName = T.THEMES[name] ? name : 'midnight';
+    theme = T.getTheme(themeName);
+    COLOR_SKY_TOP = theme.skyTop; COLOR_SKY_BOTTOM = theme.skyBottom;
+    COLOR_GROUND = theme.ground; COLOR_GROUND_TOP = theme.groundTop; COLOR_GROUND_DARK = theme.groundDark;
+    COLOR_CLOUD = theme.cloud; COLOR_CLOUD_SHADE = theme.cloudShade;
+    COLOR_PIPE = theme.pipe; COLOR_PIPE_LIGHT = theme.pipeLight; COLOR_PIPE_DARK = theme.pipeDark; COLOR_PIPE_OUTLINE = theme.pipeOutline;
+    COLOR_TITLE = theme.title;
+    buildSkyGradient();
+  }
+  applyTheme(query.get('theme') || 'midnight');
   // Canvas text redraws every frame, so it picks up the font once loaded. Rejection is ignored.
   if (document.fonts) {
     document.fonts.load(FONT_LOAD_SPEC).catch(() => {});
@@ -112,25 +142,57 @@
   let state = 'ready'; // 'ready' | 'playing' | 'gameover'
   let lastTimestamp = null;
 
-  // ---- Audio wrapper ----
-  function createSound(src) {
-    const audio = new Audio(src);
-    return {
-      play() {
-        audio.currentTime = 0; // lets rapid flaps replay the sound
-        const result = audio.play();
-        if (result && result.catch) result.catch(() => {}); // blocked before first gesture
-      },
-    };
-  }
-  const jumpSound = createSound('assets/jump.wav');
-  const gameOverSound = createSound('assets/game_over.wav');
-
+  // ---- Audio: predecoded Web Audio buffers (default) or the original HTMLAudio approach (?audio=legacy) ----
+  const perf = window.FlappyPerf.createPerfMonitor();
+  const analytics = window.FlappyAnalytics.createAnalytics(window.localStorage);
+  const leaderboard = window.FlappyLeaderboard.createLeaderboard(window.localStorage);
+  const audio = window.FlappyAudio.createAudioEngine({
+    mode: query.get('audio') === 'legacy' ? 'legacy' : 'webaudio',
+    AudioContextCtor: window.AudioContext || window.webkitAudioContext,
+    AudioCtor: window.Audio,
+    fetchFn: (url) => window.fetch(url),
+    now: () => performance.now(),
+    storage: window.localStorage,
+    perf,
+  });
+  const AUDIO_DIR = 'assets/exp/audio/';
+  const JUMP_OPTIONS = [
+    { value: 'orig_jump', label: 'Original', file: 'assets/jump.wav' },
+    { value: 'jump_a_blip', label: 'Blip', file: AUDIO_DIR + 'jump_a_blip.wav' },
+    { value: 'jump_b_flutter', label: 'Flutter', file: AUDIO_DIR + 'jump_b_flutter.wav' },
+    { value: 'jump_c_boing', label: 'Boing', file: AUDIO_DIR + 'jump_c_boing.wav' },
+    { value: 'jump_d_soft', label: 'Soft', file: AUDIO_DIR + 'jump_d_soft.wav' },
+  ];
+  const SOUND_FILES = { orig_game_over: 'assets/game_over.wav' };
+  for (const o of JUMP_OPTIONS) SOUND_FILES[o.value] = o.file;
+  for (const n of ['gameover_a_descend', 'score_a_ping', 'achievement_a_fanfare', 'music_arcade_loop']) SOUND_FILES[n] = AUDIO_DIR + n + '.wav';
+  let jumpSoundName = query.get('jump') || 'jump_a_blip';
+  if (!SOUND_FILES[jumpSoundName]) jumpSoundName = 'jump_a_blip';
+  audio.load(SOUND_FILES);
+  const MUSIC_NAME = 'music_arcade_loop';
   // ---- Ghost ----
   const ghostImage = new Image();
   let ghostLoaded = false;
   let ghostSprite = null; // offscreen canvas at ghost.w x ghost.h, built once on load
-
+  // Alternative Ghosts (experiments/assets/sprites). Loaded once at startup; they are 48x48 so they draw as-is.
+  const SKIN_NAMES = ['original', 'classic', 'shy', 'angry', 'pumpkin', 'cyber', 'retro'];
+  const SKIN_FLAP_FRAMES = { classic: true, cyber: true, retro: true };
+  const skinImages = {}; // name -> { idle, flap1, flap2 } (Image objects)
+  function loadSkinImage(file) {
+    const img = new Image();
+    img.src = 'assets/exp/sprites/' + file;
+    return img;
+  }
+  for (const name of SKIN_NAMES) {
+    if (name === 'original') continue;
+    skinImages[name] = { idle: loadSkinImage('pb_ghost_' + name + '.png') };
+    if (SKIN_FLAP_FRAMES[name]) {
+      skinImages[name].flap1 = loadSkinImage('pb_ghost_' + name + '_flap1.png');
+      skinImages[name].flap2 = loadSkinImage('pb_ghost_' + name + '_flap2.png');
+    }
+  }
+  let skinName = SKIN_NAMES.indexOf(query.get('skin')) >= 0 ? query.get('skin') : 'original';
+  let flapAnimTimer = 0; // s left of the flap animation
   // One-time smooth downscale. Halving step by step avoids the aliasing of a single large reduction.
   // Allocates canvases on load only, never in the loop.
   function prescaleGhost(source, targetW, targetH) {
@@ -181,7 +243,11 @@
 
   function flap() {
     ghost.vy = -FLAP_VELOCITY; // set, not add, so repeated flaps behave consistently
-    jumpSound.play();
+    perf.markFlap();
+    analytics.recordJump();
+    flapAnimTimer = FLAP_ANIM_SECONDS;
+    emitFlapDust();
+    audio.playSfx(jumpSoundName);
   }
 
   // ---- Pipe manager ----
@@ -254,7 +320,11 @@
   let score = 0; // Pipes passed this Round; reset() sets it to 0
 
   function updateScore() {
-    score += L.scorePassedPipes(pipes, ghost.x, PIPE_WIDTH);
+    const gained = L.scorePassedPipes(pipes, ghost.x, PIPE_WIDTH);
+    if (gained > 0) {
+      score += gained;
+      onScore();
+    }
   }
 
   // ---- Collision check (AABB) ----
@@ -286,7 +356,12 @@
     if (state === 'gameover') return; // runs once per round
     state = L.nextState(state, 'collision');
     if (score > best) best = score;
-    gameOverSound.play();
+    audio.stopMusic();
+    audio.playSfx('gameover_a_descend');
+    emitCrashBurst();
+    analytics.endRound(score);
+    if (leaderboard.submit(playerName, score) > 0 && uiControls) uiControls.renderLeaderboard();
+    submitRemoteScore(score);
   }
 
   // Returns to 'ready' for a new Round. `best` is kept for the session.
@@ -296,6 +371,7 @@
     ghost.y = GHOST_START_Y;
     ghost.vy = 0;
     score = 0;
+    particles.clear();
     randomize();
     state = 'ready';
   }
@@ -307,6 +383,11 @@
     if (previous === 'gameover') {
       reset(); // 'gameover' -> 'ready'; this input does not also flap
     } else {
+      if (previous === 'ready') {
+        audio.resume(); // browsers need a user gesture before audio can start
+        audio.startMusic(MUSIC_NAME);
+        analytics.startRound(themeName);
+      }
       flap(); // 'ready' -> 'playing' also flaps
     }
   }
@@ -318,6 +399,53 @@
     handleInput();
   });
   canvas.addEventListener('mousedown', handleInput);
+
+  // ---- Experimental effects state (never read by collision or scoring) ----
+  const particles = FX.createParticles(PARTICLE_POOL);
+  const stars = FX.createStars(STAR_COUNT, CANVAS_WIDTH, GROUND_Y);
+  let animTime = 0; // s, runs in every state so stars twinkle and the Ghost bobs while waiting
+  let scorePopAge = SCORE_POP_SECONDS; // >= duration means no pop is running
+  let flashAlpha = 0;
+  let playerName = 'AAA';
+  let uiControls = null;
+  let showPerf = query.get('perf') === '1';
+  let perfText = '';
+  let perfFrameCounter = 0;
+  const remoteUrl = query.get('lb'); // optional mock backend, loopback only (see leaderboard.js)
+  const DUST = { angleMin: Math.PI * 0.75, angleMax: Math.PI * 1.25, speedMin: 30, speedMax: 90, life: 0.4, size: 4 };
+  const SPARK = { angleMin: -Math.PI, angleMax: 0, speedMin: 60, speedMax: 180, life: 0.6, size: 4 };
+  const BURST = { angleMin: -Math.PI, angleMax: Math.PI, speedMin: 80, speedMax: 260, life: 0.8, size: 6 };
+  function emitFlapDust() {
+    DUST.color = theme.particle;
+    particles.emit(ghost.x + 4, ghost.y + ghost.h - 6, 5, DUST);
+  }
+  function emitCrashBurst() {
+    BURST.color = theme.title;
+    particles.emit(ghost.x + ghost.w / 2, ghost.y + ghost.h / 2, 28, BURST);
+  }
+  function onScore() {
+    scorePopAge = 0;
+    SPARK.color = theme.title;
+    particles.emit(ghost.x + ghost.w / 2, ghost.y, 10, SPARK);
+    audio.playSfx('score_a_ping');
+    if (score % MILESTONE_EVERY === 0) {
+      flashAlpha = FLASH_MAX_ALPHA;
+      audio.playSfx('achievement_a_fanfare');
+    }
+  }
+  function submitRemoteScore(finalScore) {
+    if (!remoteUrl || finalScore <= 0) return;
+    window.FlappyLeaderboard.submitRemote(window.fetch.bind(window), remoteUrl, playerName, finalScore).catch(() => {});
+  }
+  // Runs every frame in every state. Draw functions only read what this changes.
+  function updateEffects(dt) {
+    animTime += dt;
+    particles.update(dt);
+    if (flapAnimTimer > 0) flapAnimTimer = Math.max(0, flapAnimTimer - dt);
+    if (scorePopAge < SCORE_POP_SECONDS) scorePopAge += dt;
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - (FLASH_MAX_ALPHA / FLASH_SECONDS) * dt);
+    if (state === 'playing') FX.scrollStars(stars, PIPE_SPEED * STAR_DRIFT_FRACTION * dt, CANVAS_WIDTH);
+  }
 
   // ---- Update ----
   function update(dt) {
@@ -361,11 +489,20 @@
     ctx.restore();
   }
 
+  function drawStars() {
+    ctx.fillStyle = theme.star;
+    for (let i = 0; i < stars.length; i++) {
+      const star = stars[i];
+      ctx.globalAlpha = FX.starAlpha(star, animTime);
+      ctx.fillRect(Math.round(star.x), Math.round(star.y), star.size, star.size);
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawBackground() {
     const groundY = CANVAS_HEIGHT - GROUND_HEIGHT;
     ctx.fillStyle = skyGradient;
     ctx.fillRect(0, 0, CANVAS_WIDTH, groundY);
-
+    drawStars();
     ctx.fillStyle = COLOR_GROUND;
     ctx.fillRect(0, groundY, CANVAS_WIDTH, GROUND_HEIGHT);
     ctx.fillStyle = COLOR_GROUND_TOP;
@@ -418,11 +555,62 @@
     }
   }
 
-  function drawGhost() {
-    if (!ghostLoaded) return; // first frame may precede image load
-    ctx.drawImage(ghostSprite, Math.round(ghost.x), Math.round(ghost.y)); // pre-scaled, native size
+  function currentGhostImage() {
+    if (skinName === 'original') return ghostLoaded ? ghostSprite : null;
+    const set = skinImages[skinName];
+    let img = set.idle;
+    if (set.flap1 && flapAnimTimer > 0) img = flapAnimTimer > FLAP_ANIM_SECONDS / 2 ? set.flap1 : set.flap2;
+    return img.complete && img.naturalWidth > 0 ? img : null;
   }
-
+  function drawGhost() {
+    const img = currentGhostImage();
+    if (!img) return; // first frame may precede image load
+    const bob = state === 'ready' ? FX.ghostBob(animTime) : 0; // visual only; ghost.y and the Hitbox never move
+    const cx = Math.round(ghost.x) + ghost.w / 2;
+    const cy = Math.round(ghost.y + bob) + ghost.h / 2;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(FX.ghostTilt(ghost.vy));
+    ctx.drawImage(img, -img.width / 2, -img.height / 2);
+    ctx.restore();
+  }
+  function drawParticles() {
+    const items = particles.items;
+    for (let i = 0; i < items.length; i++) {
+      const p = items[i];
+      if (!p.active) continue;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawFlash() {
+    if (flashAlpha <= 0) return;
+    ctx.globalAlpha = flashAlpha;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.globalAlpha = 1;
+  }
+  function drawPerfOverlay() {
+    if (!showPerf) return;
+    if (perfFrameCounter % PERF_REFRESH_FRAMES === 0) {
+      const r = perf.summary();
+      perfText = r.frames > 0
+        ? 'FPS ' + r.fps.toFixed(0) + '  AVG ' + r.overall.avgMs.toFixed(1) + 'ms  P95 ' + r.overall.p95Ms.toFixed(1) + '  MAX ' + r.overall.maxMs.toFixed(1)
+        : 'FPS ...';
+    }
+    perfFrameCounter++;
+    ctx.save();
+    ctx.font = FONT_SIZE_PERF + 'px ' + FONT;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, FONT_SIZE_PERF + 8);
+    ctx.fillStyle = COLOR_TEXT;
+    ctx.fillText(perfText, 4, 4);
+    ctx.restore();
+  }
   function drawOverlay() {
     const cx = CANVAS_WIDTH / 2;
     const cy = CANVAS_HEIGHT / 2;
@@ -441,30 +629,56 @@
   }
 
   function drawScore() {
-    if (state === 'playing') {
-      drawText(String(score), CANVAS_WIDTH / 2, SCORE_Y, FONT_SIZE_SCORE);
-    }
+    if (state !== 'playing') return;
+    const scale = FX.scorePopScale(scorePopAge, SCORE_POP_SECONDS);
+    ctx.save();
+    ctx.translate(CANVAS_WIDTH / 2, SCORE_Y);
+    ctx.scale(scale, scale);
+    drawText(String(score), 0, 0, FONT_SIZE_SCORE);
+    ctx.restore();
   }
-
   function draw() {
     drawBackground();
     // Draw order: background, clouds, pipes, ghost, then text.
     drawClouds();
     drawPipes();
     drawGhost();
+    drawParticles();
+    drawFlash();
     drawScore();
     drawOverlay();
+    drawPerfOverlay();
   }
 
   // ---- Game loop ----
   function frame(now) {
     const dt = L.clampDt(now, lastTimestamp, MAX_DT);
+    if (lastTimestamp !== null) perf.record(now - lastTimestamp); // raw frame time, before the dt clamp
     lastTimestamp = now;
-
     update(dt);
+    updateEffects(dt);
     draw();
     requestAnimationFrame(frame);
   }
 
+  // ---- Experimental UI wiring and debug handle ----
+  const api = {
+    audio,
+    themeOptions: T.THEME_ORDER.map((n) => ({ value: n, label: T.THEMES[n].label })),
+    skinOptions: SKIN_NAMES.map((n) => ({ value: n, label: n })),
+    jumpOptions: JUMP_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+    current: { get theme() { return themeName; }, get skin() { return skinName; }, get jump() { return jumpSoundName; }, get name() { return playerName; } },
+    setTheme: applyTheme,
+    setSkin(name) { if (SKIN_NAMES.indexOf(name) >= 0) skinName = name; },
+    setJump(name) { if (SOUND_FILES[name]) jumpSoundName = name; },
+    setName(raw) { playerName = window.FlappyLeaderboard.sanitizeName(raw); },
+    togglePerf() { showPerf = !showPerf; },
+    leaderboardTop: () => leaderboard.top(5),
+  };
+  uiControls = window.FlappyUi.bind(api);
+  window.__fk = { perf, analytics, leaderboard, audio, getState: () => state, getScore: () => score, api,
+    // Read-only copy for the automated browser bot (experiments/tools); the game never calls it.
+    snapshot: () => ({ state, score, best, ghost: { x: ghost.x, y: ghost.y, vy: ghost.vy, w: ghost.w, h: ghost.h }, pipes: pipes.map((p) => ({ x: p.x, gapY: p.gapY, gapH: p.gapH })), pipeWidth: PIPE_WIDTH }) };
+  analytics.startSession();
   requestAnimationFrame(frame);
 })();

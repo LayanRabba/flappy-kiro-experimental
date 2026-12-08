@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Flappy Kiro</title>
+  <title>Flappy Kiro (experimental)</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +11,27 @@
 </head>
 <body>
   <canvas id="game" width="480" height="640"></canvas>
+  <section id="controls" aria-label="Experimental controls">
+    <button id="btn-sfx" type="button">SFX: ON</button>
+    <label>SFX vol <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
+    <button id="btn-music" type="button">MUSIC: ON</button>
+    <label>Music vol <input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
+    <label>Theme <select id="sel-theme"></select></label>
+    <label>Ghost <select id="sel-skin"></select></label>
+    <label>Jump sound <select id="sel-jump"></select></label>
+    <label>Initials <input id="inp-name" type="text" maxlength="3" size="3" autocomplete="off" spellcheck="false"></label>
+    <button id="btn-perf" type="button">PERF</button>
+    <a href="dashboard.html" id="lnk-dashboard">Analytics</a>
+  </section>
+  <aside id="leaderboard"><h2>TOP SCORES</h2><ol id="lb-list"></ol></aside>
+  <script src="themes.js"></script>
   <script src="logic.js"></script>
+  <script src="fx.js"></script>
+  <script src="perf.js"></script>
+  <script src="analytics.js"></script>
+  <script src="leaderboard.js"></script>
+  <script src="audio-engine.js"></script>
+  <script src="ui.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

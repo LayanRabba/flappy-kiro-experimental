@@ -1,0 +1,119 @@
+{
+  "measuredAt": "2026-12-08",
+  "tool": "Playwright MCP, headless Chromium, experiments/tools/perf_compare.js",
+  "durationPerConditionMs": 20000,
+  "flapIntervalMs": 350,
+  "environment": "Kiro workshop VM, headless Chromium, display locked to 60 Hz, audio output goes to a null sink (no real sound device), page served from localhost",
+  "caveats": [
+    "Frame times are quantised by the browser to about 0.1 ms.",
+    "No real audio hardware was involved, so device start-up latency (a likely real-world stutter cause) was not exercised.",
+    "Single run per condition; no confidence intervals.",
+    "The experimental build also draws stars, particles and animations, and plays music; the original does not."
+  ],
+  "results": [
+    {
+      "name": "original",
+      "presses": 57,
+      "fps": 60,
+      "allFrames": {
+        "n": 1205,
+        "avgMs": 16.67,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "afterFlapFrames": {
+        "n": 57,
+        "avgMs": 16.68,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "otherFrames": {
+        "n": 1148,
+        "avgMs": 16.67,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "audioCallCost": null
+    },
+    {
+      "name": "exp-legacy",
+      "presses": 57,
+      "fps": 60,
+      "allFrames": {
+        "n": 1204,
+        "avgMs": 16.67,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "afterFlapFrames": {
+        "n": 57,
+        "avgMs": 16.68,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "otherFrames": {
+        "n": 1147,
+        "avgMs": 16.67,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "audioCallCost": {
+        "legacy": {
+          "n": 57,
+          "avgMs": 0.1316,
+          "p95Ms": 0.2,
+          "maxMs": 0.3
+        }
+      }
+    },
+    {
+      "name": "exp-webaudio",
+      "presses": 57,
+      "fps": 60,
+      "allFrames": {
+        "n": 1204,
+        "avgMs": 16.67,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "afterFlapFrames": {
+        "n": 57,
+        "avgMs": 16.67,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "otherFrames": {
+        "n": 1147,
+        "avgMs": 16.67,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "jank25": 0
+      },
+      "audioCallCost": {
+        "webaudio": {
+          "n": 57,
+          "avgMs": 0.0439,
+          "p95Ms": 0.1,
+          "maxMs": 0.1
+        }
+      }
+    }
+  ]
+}

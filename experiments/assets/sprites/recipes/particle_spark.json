@@ -1,0 +1,42 @@
+{
+ "version": 1,
+ "name": "particle_spark",
+ "width": 8,
+ "height": 8,
+ "palette": {
+  "y": "#ffd23f",
+  "w": "#ffffff"
+ },
+ "frames": [
+  {
+   "name": "main",
+   "ops": [
+    {
+     "op": "grid",
+     "x": 0,
+     "y": 0,
+     "rows": [
+      "...yy...",
+      "...yy...",
+      "..yyyy..",
+      "yyyyyyyy",
+      "yyyyyyyy",
+      "..yyyy..",
+      "...yy...",
+      "...yy..."
+     ]
+    },
+    {
+     "op": "rect",
+     "x": 3,
+     "y": 3,
+     "w": 2,
+     "h": 2,
+     "color": "#ffffff",
+     "filled": true
+    }
+   ]
+  }
+ ],
+ "animations": {}
+}

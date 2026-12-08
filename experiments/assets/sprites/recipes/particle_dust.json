@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "name": "particle_dust",
+ "width": 8,
+ "height": 8,
+ "palette": {
+  "d": "#c9c4b8"
+ },
+ "frames": [
+  {
+   "name": "main",
+   "ops": [
+    {
+     "op": "grid",
+     "x": 0,
+     "y": 0,
+     "rows": [
+      "........",
+      "........",
+      "..dd....",
+      ".dddd.d.",
+      ".ddddd..",
+      "..dd....",
+      "......d.",
+      "........"
+     ]
+    }
+   ]
+  }
+ ],
+ "animations": {}
+}

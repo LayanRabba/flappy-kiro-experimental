@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "pixelbolt": {
+      "command": "npx",
+      "args": ["--yes", "pixelbolt@0.23.0", "mcp", "--out", "experiments/assets/sprites/mcp-out", "--root", "experiments/assets/sprites", "--no-skill"],
+      "disabled": false,
+      "autoApprove": ["pixel_help", "pixel_validate", "pixel_inspect"]
+    }
+  }
+}

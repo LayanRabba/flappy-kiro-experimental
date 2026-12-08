@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "name": "collectible_star",
+ "width": 64,
+ "height": 64,
+ "palette": {
+  "k": "#6b3d00",
+  "y": "#ffd23f"
+ },
+ "frames": [
+  {
+   "name": "main",
+   "ops": [
+    {
+     "op": "grid",
+     "x": 0,
+     "y": 0,
+     "rows": [
+      "................",
+      ".......kk.......",
+      "......kyyk......",
+      "......kyyk......",
+      ".....kyyyyk.....",
+      "kkkkkkyyyyykkkkk",
+      "kyyyyyyyyyyyyyyk",
+      ".kyyyyyyyyyyyyk.",
+      "..kyyyyyyyyyyk..",
+      "...kyyyyyyyyk...",
+      "...kyyyyyyyyk...",
+      "..kyyyyykyyyyk..",
+      "..kyyykk.kkyyk..",
+      ".kyyyk.....kyyk.",
+      "kkkkk.......kkkk",
+      "................"
+     ],
+     "scale": 4
+    },
+    {
+     "op": "rect",
+     "x": 28,
+     "y": 24,
+     "w": 8,
+     "h": 4,
+     "color": "#fff1a8",
+     "filled": true
+    },
+    {
+     "op": "rect",
+     "x": 28,
+     "y": 28,
+     "w": 4,
+     "h": 4,
+     "color": "#fff1a8",
+     "filled": true
+    }
+   ]
+  }
+ ],
+ "animations": {}
+}

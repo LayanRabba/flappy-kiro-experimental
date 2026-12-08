@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "name": "ghost_angry",
+ "width": 48,
+ "height": 48,
+ "palette": {
+  "k": "#2a0808",
+  "w": "#ffd0d0",
+  "s": "#e08a8a",
+  "h": "#fff0f0",
+  "v": "#f0aaaa",
+  "e": "#2a0808",
+  "r": "#e01e1e",
+  "x": "#ff8080"
+ },
+ "frames": [
+  {
+   "name": "main",
+   "ops": [
+    {
+     "op": "grid",
+     "x": 0,
+     "y": 0,
+     "rows": [
+      "................................................",
+      "................................................",
+      "................................................",
+      "................................................",
+      "................................................",
+      "................................................",
+      "..................kkkkkkkkkkkk..................",
+      "................kkwwwwwwwwwwwwkk................",
+      "..............kkwwwwwwwwwwwwwwwwkk..............",
+      ".............kwwwwwwwwwwwwwwwwwwwwk.............",
+      "............kwwwwwwwwwwwwwwwwwwwwwsk............",
+      "...........kwwwwwhwwwwwwwwwwwwwwwwssk...........",
+      "..........kwwwwhhwwwwwwwwwwwwwwwwwsssk..........",
+      ".........kwwwwwwwwwwwwwwweewwwwwwwsssee.........",
+      "........kwwwhhhwwwwwwwwwwwweewwwwwseessk........",
+      "........kwwwhhhwwwwwwwwwwwwwwewwwwessssk........",
+      ".......kwwwwhhhwwwwwwwwwwwwwwwwwwwssssssk.......",
+      ".......kwwwwhhhwwwwwwwwwwwwrrrwwwwrrrsssk.......",
+      ".......kwwwwhhhwwwwwwwwwwwwrrrwwwwrrrsssk.......",
+      ".......kwwwwwwwwwwwwwwwwwwwrrrwwwwrrrsssk.......",
+      ".......kwwwwwwwwwwwwwwwwwwwrrrwwwwrrrsssk.......",
+      "kkkkkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      "vvvvvvvvwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      "vvvvvvvvwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      "vvvvvvvvwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      "vvvvvvvvwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      "kkkkkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwsssssskkk.....",
+      ".......kwwwwwwwwwwwwwwwwwwwwweeeeeessssswwwk....",
+      ".......kwwwwwwwwwwwwwwwwwwwwwewwwwessssswwwk....",
+      ".......kwwwwwwwwwwwwwwwwwwwwwwwwwwsssssskwwk....",
+      ".......kwwwwwwwwwwwwwwwwwwwwwwwwwwsssssskkk.....",
+      ".......kwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      ".......kwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      ".......kwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      ".......kwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      ".......kwwwwwwwwwwwwwwwwwwwwwwwwwwssssssk.......",
+      ".......kssssssssssssssssssssssssssssssssk.......",
+      ".......kssssssssssssssssssssssssssssssssk.......",
+      ".......kssssssssssssssssssssssssssssssssk.......",
+      ".......ksssskkkksssskkkksssskkkksssskkkk........",
+      ".......kssssk..kssssk..kssssk..kssssk...........",
+      ".......kssssk..kssssk..kssssk..kssssk...........",
+      "........kkkk....kkkk....kkkk....kkkk............",
+      "................................................",
+      "................................................",
+      "................................................",
+      "................................................",
+      "................................................"
+     ]
+    }
+   ]
+  }
+ ],
+ "animations": {}
+}

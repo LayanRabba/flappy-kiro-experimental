@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Performance budget check",
+      "description": "Runs the static loop rules and measured-budget tests whenever a JS file under app/ is saved. Read-only.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)app/.*\\.js$",
+      "action": {
+        "type": "command",
+        "command": "node --test tests/perf-budget.test.js"
+      },
+      "timeout": 60
+    }
+  ]
+}

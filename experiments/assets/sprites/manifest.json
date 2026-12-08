@@ -1,0 +1,198 @@
+[
+ {
+  "file": "pb_bg_cyberpunk.png",
+  "width": 480,
+  "height": 640,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_bg_midnight.png",
+  "width": 480,
+  "height": 640,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_bg_retro.png",
+  "width": 480,
+  "height": 640,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_bg_sunset.png",
+  "width": 480,
+  "height": 640,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_cloud_cyberpunk.png",
+  "width": 128,
+  "height": 40,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_cloud_midnight.png",
+  "width": 128,
+  "height": 40,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_cloud_retro.png",
+  "width": 128,
+  "height": 40,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_cloud_sunset.png",
+  "width": 128,
+  "height": 40,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_collectible_star.png",
+  "width": 64,
+  "height": 64,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_angry.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_classic.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_classic_flap1.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_classic_flap2.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_cyber.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_cyber_flap1.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_cyber_flap2.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_pumpkin.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_retro.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_retro_flap1.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_retro_flap2.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_ghost_shy.png",
+  "width": 48,
+  "height": 48,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_icon_heart.png",
+  "width": 16,
+  "height": 16,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_particle_dust.png",
+  "width": 8,
+  "height": 8,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_particle_spark.png",
+  "width": 8,
+  "height": 8,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_pipe_cyberpunk.png",
+  "width": 72,
+  "height": 88,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_pipe_midnight.png",
+  "width": 72,
+  "height": 88,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_pipe_retro.png",
+  "width": 72,
+  "height": 88,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ },
+ {
+  "file": "pb_pipe_sunset.png",
+  "width": 72,
+  "height": 88,
+  "source": "pixelbolt",
+  "license": "original, generated locally, CC0"
+ }
+]

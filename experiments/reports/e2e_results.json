@@ -1,0 +1,113 @@
+{
+  "tool": "Playwright MCP, headless Chromium, experiments/tools/e2e_browser.js",
+  "run": "2026-12-08",
+  "passed": 26,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "starts in ready state",
+      "ok": true
+    },
+    {
+      "name": "control bar present",
+      "ok": true
+    },
+    {
+      "name": "SFX button mutes",
+      "ok": true
+    },
+    {
+      "name": "SFX button unmutes",
+      "ok": true
+    },
+    {
+      "name": "music slider updates volume",
+      "ok": true
+    },
+    {
+      "name": "focus released after button click (Space cannot re-click it)",
+      "ok": true
+    },
+    {
+      "name": "mouse click starts a round",
+      "ok": true
+    },
+    {
+      "name": "music starts on first input",
+      "ok": true
+    },
+    {
+      "name": "Space flaps (upward velocity right after press)",
+      "ok": true
+    },
+    {
+      "name": "page did not scroll on Space",
+      "ok": true
+    },
+    {
+      "name": "falling without input ends the round",
+      "ok": true
+    },
+    {
+      "name": "music stops at game over",
+      "ok": true
+    },
+    {
+      "name": "Space restarts to ready",
+      "ok": true
+    },
+    {
+      "name": "score reset to 0 after restart",
+      "ok": true
+    },
+    {
+      "name": "bot passes 3 pipes (score increments)",
+      "ok": true
+    },
+    {
+      "name": "analytics recorded 2 rounds",
+      "ok": true
+    },
+    {
+      "name": "analytics recorded jumps and best score",
+      "ok": true
+    },
+    {
+      "name": "leaderboard has the scoring round",
+      "ok": true
+    },
+    {
+      "name": "leaderboard list rendered in the page",
+      "ok": true
+    },
+    {
+      "name": "mock backend received the score (opt-in ?lb=)",
+      "ok": true
+    },
+    {
+      "name": "only fk.* localStorage keys used",
+      "ok": true
+    },
+    {
+      "name": "initials sanitised",
+      "ok": true
+    },
+    {
+      "name": "no POST requests without ?lb=",
+      "ok": true
+    },
+    {
+      "name": "dashboard shows 8 tiles with data",
+      "ok": true
+    },
+    {
+      "name": "dashboard loads nothing external",
+      "ok": true
+    },
+    {
+      "name": "no console errors, warnings, failed or 4xx/5xx requests",
+      "ok": true
+    }
+  ],
+  "note": "Two earlier runs failed 1 check each: (1) dashboard.html lacked a favicon link, causing a 404 console error (fixed); (2) the check assumed an empty mock backend (made idempotent)."
+}

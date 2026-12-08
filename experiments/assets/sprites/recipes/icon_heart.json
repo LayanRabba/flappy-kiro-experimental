@@ -1,0 +1,42 @@
+{
+ "version": 1,
+ "name": "icon_heart",
+ "width": 16,
+ "height": 16,
+ "palette": {
+  "k": "#3a0614",
+  "r": "#e8294b",
+  "w": "#ffb3c1"
+ },
+ "frames": [
+  {
+   "name": "main",
+   "ops": [
+    {
+     "op": "grid",
+     "x": 0,
+     "y": 0,
+     "rows": [
+      "................",
+      "..kkkk....kkkk..",
+      ".krrrrk..krrrrk.",
+      "krrwwrrkkrrrrrrk",
+      "krrwrrrrrrrrrrrk",
+      "krrrrrrrrrrrrrrk",
+      "krrrrrrrrrrrrrrk",
+      ".krrrrrrrrrrrrk.",
+      "..krrrrrrrrrrk..",
+      "...krrrrrrrrk...",
+      "....krrrrrrk....",
+      ".....krrrrk.....",
+      "......krrk......",
+      ".......kk.......",
+      "................",
+      "................"
+     ]
+    }
+   ]
+  }
+ ],
+ "animations": {}
+}
