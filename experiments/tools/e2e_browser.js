@@ -29,16 +29,21 @@ async (page) => {
   await page.waitForFunction(() => window.__fk && window.__fk.audio.loadedCount() > 5);
 
   check('starts in ready state', (await st()) === 'ready');
-  check('control bar present', (await page.locator('#controls button').count()) === 3 && (await page.locator('#controls select').count()) === 3);
+  check('compact toolbar present (settings, scores, stats)', (await page.locator('#toolbar button').count()) === 3 && (await page.locator('#controls').count()) === 0);
+  await page.click('#btn-settings');
+  check('settings dialog opens and pauses the game', (await page.locator('#dlg-settings:not([hidden])').count()) === 1 && (await page.evaluate(() => window.__fk.api.isPaused())));
 
   // controls: mute toggles and persists
   await page.click('#btn-sfx');
-  check('SFX button mutes', (await page.evaluate(() => window.__fk.audio.settings.sfxMuted)) === true && (await page.textContent('#btn-sfx')).includes('OFF'));
+  check('SFX switch mutes', (await page.evaluate(() => window.__fk.audio.settings.sfxMuted)) === true && (await page.textContent('#btn-sfx')).includes('OFF') && (await page.getAttribute('#btn-sfx', 'aria-checked')) === 'false');
   await page.click('#btn-sfx');
   check('SFX button unmutes', (await page.evaluate(() => window.__fk.audio.settings.sfxMuted)) === false);
   await page.fill('#vol-music', '0.2');
   check('music slider updates volume', (await page.evaluate(() => window.__fk.audio.settings.musicVolume)) === 0.2);
-  check('focus released after button click (Space cannot re-click it)', (await page.evaluate(() => document.activeElement && document.activeElement.tagName)) === 'BODY');
+  await page.keyboard.press('Escape');
+  check('Escape closes settings and resumes', (await page.locator('#modal-root:not([hidden])').count()) === 0 && !(await page.evaluate(() => window.__fk.api.isPaused())));
+  check('focus released after the dialog closes (Space cannot re-open it)', (await page.evaluate(() => document.activeElement && document.activeElement.tagName)) === 'BODY');
+  await page.waitForTimeout(350); // input grace period after a dialog closes
 
   // mouse input: click starts the round
   await page.locator('#game').click({ position: { x: 100, y: 100 } });
@@ -69,15 +74,20 @@ async (page) => {
   check('analytics recorded jumps and best score', sum.totalJumps > 3 && sum.bestScore >= 3, JSON.stringify({ jumps: sum.totalJumps, best: sum.bestScore }));
   const lb = await page.evaluate(() => window.__fk.leaderboard.top(5));
   check('leaderboard has the scoring round', lb.length === 1 && lb[0].score >= 3, JSON.stringify(lb));
-  check('leaderboard list rendered in the page', (await page.locator('#lb-list li').first().textContent()).includes(String(lb[0].score)));
+  await page.click('#btn-leaderboard');
+  check('scores dialog lists the round', (await page.locator('#lb-list li').first().textContent()).includes(String(lb[0].score)));
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   const remote = await (await page.request.get('http://127.0.0.1:8082/scores')).json();
   check('mock backend received the score (opt-in ?lb=)', remote.scores.some((x) => x.score === lb[0].score && x.name === lb[0].name), JSON.stringify(remote.scores));
   const stored = await page.evaluate(() => Object.keys(localStorage).sort());
   check('only fk.* localStorage keys used', stored.every((k) => k.startsWith('fk.')), stored.join(','));
+  await page.waitForTimeout(350);
+  await page.click('#btn-settings');
   await page.fill('#inp-name', 'zed!');
   check('initials sanitised', (await page.evaluate(() => window.__fk.api.current.name)) === 'ZED');
-  await page.screenshot({ path: OUT + 'page_controls_gameover.png', fullPage: true });
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: OUT + 'page_ui_gameover.png', fullPage: true });
 
   // opt-in absence: without ?lb nothing is sent
   const posts = [];

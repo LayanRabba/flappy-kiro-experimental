@@ -17,11 +17,14 @@ const MAX_JANK_FRAMES = 0; // frames over 25 ms in a 20 s run
 const MAX_AUDIO_CALL_MS = 2; // one play call must cost far less than a 16.7 ms frame
 
 test('game.js uses exactly one requestAnimationFrame loop and no timers', () => {
-  assert.equal((game.match(/requestAnimationFrame\(frame\)/g) || []).length, 2); // the re-arm in frame() and the first call
+  // One loop function: every requestAnimationFrame call re-arms or starts frame(). Three sites: the paused branch,
+  // the normal re-arm and the first call.
+  assert.equal((game.match(/requestAnimationFrame\(/g) || []).length, 3);
+  assert.equal((game.match(/requestAnimationFrame\(frame\)/g) || []).length, 3);
   assert.doesNotMatch(game, /setInterval|setTimeout/);
 });
 test('no Image or Audio objects are created inside the frame functions', () => {
-  const frameBody = game.slice(game.indexOf('function frame('), game.indexOf('requestAnimationFrame(frame);\n  // ---- Experimental UI'));
+  const frameBody = game.slice(game.indexOf('function frame('), game.indexOf('// ---- Experimental UI wiring'));
   assert.doesNotMatch(frameBody, /new Image|new Audio/);
 });
 test('measured runs have enough frames to mean something', () => {

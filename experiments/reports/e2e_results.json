@@ -1,7 +1,7 @@
 {
   "tool": "Playwright MCP, headless Chromium, experiments/tools/e2e_browser.js",
-  "run": "2026-12-08",
-  "passed": 26,
+  "run": "2026-12-08 (after the arcade UI work)",
+  "passed": 28,
   "failed": 0,
   "checks": [
     {
@@ -9,11 +9,15 @@
       "ok": true
     },
     {
-      "name": "control bar present",
+      "name": "compact toolbar present (settings, scores, stats)",
       "ok": true
     },
     {
-      "name": "SFX button mutes",
+      "name": "settings dialog opens and pauses the game",
+      "ok": true
+    },
+    {
+      "name": "SFX switch mutes",
       "ok": true
     },
     {
@@ -25,7 +29,11 @@
       "ok": true
     },
     {
-      "name": "focus released after button click (Space cannot re-click it)",
+      "name": "Escape closes settings and resumes",
+      "ok": true
+    },
+    {
+      "name": "focus released after the dialog closes",
       "ok": true
     },
     {
@@ -37,7 +45,7 @@
       "ok": true
     },
     {
-      "name": "Space flaps (upward velocity right after press)",
+      "name": "Space flaps",
       "ok": true
     },
     {
@@ -61,7 +69,7 @@
       "ok": true
     },
     {
-      "name": "bot passes 3 pipes (score increments)",
+      "name": "bot passes 3 pipes",
       "ok": true
     },
     {
@@ -77,7 +85,7 @@
       "ok": true
     },
     {
-      "name": "leaderboard list rendered in the page",
+      "name": "scores dialog lists the round",
       "ok": true
     },
     {
@@ -109,5 +117,5 @@
       "ok": true
     }
   ],
-  "note": "Two earlier runs failed 1 check each: (1) dashboard.html lacked a favicon link, causing a 404 console error (fixed); (2) the check assumed an empty mock backend (made idempotent)."
+  "note": "Updated for the settings dialog UI (28 checks). Earlier history: one run failed on a dashboard favicon 404 (fixed) and one on a non-idempotent backend check (fixed)."
 }

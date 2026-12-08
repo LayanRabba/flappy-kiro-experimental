@@ -25,8 +25,10 @@ for (const t of themes) html += `<figure><img src="previews/theme_${t}_preview.p
 html += `</div><h2>Ghost characters</h2><img src="previews/sprites_contact_sheet.png" width="800" alt="ghost contact sheet">
 <h2>All sprites (${list(sprites).length})</h2><div class="grid">`;
 for (const e of list(sprites)) html += `<figure><img src="assets/sprites/${esc(e.file)}" height="${Math.min(96, Math.max(48, e.height))}" alt="${esc(e.file)}"><figcaption>${esc(e.file)}<br>${e.width}x${e.height}</figcaption></figure>`;
-html += `</div><h2>Game UI, dashboard</h2><div class="grid"><figure><img src="previews/page_controls_gameover.png" width="380" alt="controls"><figcaption>controls and leaderboard</figcaption></figure>
-<figure><img src="previews/dashboard.png" width="380" alt="dashboard"><figcaption>local analytics dashboard</figcaption></figure></div>
+html += `</div><h2>Arcade UI (settings, scores, stats; desktop and phone)</h2><div class="grid">`;
+const uiDir = path.join(root, 'previews/ui');
+for (const f of fs.existsSync(uiDir) ? fs.readdirSync(uiDir).sort() : []) html += `<figure><img src="previews/ui/${esc(f)}" height="260" alt="${esc(f)}"><figcaption>${esc(f.replace('.png', ''))}</figcaption></figure>`;
+html += `</div><h2>Analytics dashboard</h2><div class="grid"><figure><img src="previews/dashboard.png" width="380" alt="dashboard"><figcaption>local analytics dashboard</figcaption></figure></div>
 <h2>Audio (${list(audio).length} files, procedurally synthesised)</h2><img src="previews/audio_waveforms.png" width="900" alt="waveforms">
 <table><tr><th>File</th><th>Kind</th><th>Seconds</th><th>Peak</th><th>Play</th></tr>`;
 for (const e of list(audio)) html += `<tr><td>${esc(e.file)}<br><small>${esc(e.description || '')}</small></td><td>${esc(e.kind)}</td><td>${e.duration_s}</td><td>${e.peak}</td><td><audio controls preload="none" src="assets/audio/${esc(e.file)}"></audio></td></tr>`;

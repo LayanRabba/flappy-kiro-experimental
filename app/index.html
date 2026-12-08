@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Flappy Kiro (experimental)</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,26 +11,94 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="game" width="480" height="640"></canvas>
-  <section id="controls" aria-label="Experimental controls">
-    <button id="btn-sfx" type="button">SFX: ON</button>
-    <label>SFX vol <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
-    <button id="btn-music" type="button">MUSIC: ON</button>
-    <label>Music vol <input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
-    <label>Theme <select id="sel-theme"></select></label>
-    <label>Ghost <select id="sel-skin"></select></label>
-    <label>Jump sound <select id="sel-jump"></select></label>
-    <label>Initials <input id="inp-name" type="text" maxlength="3" size="3" autocomplete="off" spellcheck="false"></label>
-    <button id="btn-perf" type="button">PERF</button>
-    <a href="dashboard.html" id="lnk-dashboard">Analytics</a>
-  </section>
-  <aside id="leaderboard"><h2>TOP SCORES</h2><ol id="lb-list"></ol></aside>
+  <main id="cabinet">
+    <canvas id="game" width="480" height="640"></canvas>
+    <nav id="toolbar" aria-label="Game menu">
+      <button id="btn-settings" class="arcade-btn" type="button" aria-haspopup="dialog" aria-expanded="false">SETTINGS</button>
+      <button id="btn-leaderboard" class="arcade-btn" type="button" aria-haspopup="dialog" aria-expanded="false">SCORES</button>
+      <button id="btn-analytics" class="arcade-btn" type="button" aria-haspopup="dialog" aria-expanded="false">STATS</button>
+    </nav>
+  </main>
+
+  <div id="modal-root" hidden>
+    <div class="modal-backdrop" data-close></div>
+
+    <section id="dlg-settings" class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="ttl-settings" hidden>
+      <header class="modal-head">
+        <h2 id="ttl-settings">SETTINGS</h2>
+        <button class="arcade-btn close" type="button" data-close aria-label="Close settings">X</button>
+      </header>
+      <div class="modal-body">
+        <section class="group" aria-labelledby="h-audio">
+          <h3 id="h-audio">AUDIO</h3>
+          <div class="row">
+            <span class="label">Sound effects</span>
+            <button id="btn-sfx" class="switch" type="button" role="switch" aria-checked="true">ON</button>
+          </div>
+          <div class="row"><label class="label" for="vol-sfx">SFX volume</label><input id="vol-sfx" type="range" min="0" max="1" step="0.05"></div>
+          <div class="row">
+            <span class="label">Music</span>
+            <button id="btn-music" class="switch" type="button" role="switch" aria-checked="true">ON</button>
+          </div>
+          <div class="row"><label class="label" for="vol-music">Music volume</label><input id="vol-music" type="range" min="0" max="1" step="0.05"></div>
+          <div class="row"><label class="label" for="sel-jump">Jump sound</label><select id="sel-jump"></select></div>
+        </section>
+
+        <section class="group" aria-labelledby="h-appearance">
+          <h3 id="h-appearance">APPEARANCE</h3>
+          <div class="row"><label class="label" for="sel-theme">Theme</label><select id="sel-theme"></select></div>
+          <div class="row"><label class="label" for="sel-skin">Character</label><select id="sel-skin"></select></div>
+          <div class="row"><label class="label" for="inp-name">Initials</label><input id="inp-name" type="text" maxlength="3" size="3" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        </section>
+
+        <section class="group" aria-labelledby="h-performance">
+          <h3 id="h-performance">PERFORMANCE</h3>
+          <div class="row">
+            <span class="label">FPS overlay</span>
+            <button id="btn-perf" class="switch" type="button" role="switch" aria-checked="false">OFF</button>
+          </div>
+          <div class="row"><label class="label" for="sel-engine">Audio engine</label><select id="sel-engine"></select></div>
+          <p id="engine-note" class="note" hidden>Takes effect after a reload. <button id="btn-reload" class="arcade-btn small" type="button">RELOAD</button></p>
+          <p id="perf-readout" class="note" aria-live="polite"></p>
+        </section>
+      </div>
+      <footer class="modal-foot"><button class="arcade-btn primary" type="button" data-close>DONE</button></footer>
+    </section>
+
+    <section id="dlg-leaderboard" class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="ttl-leaderboard" hidden>
+      <header class="modal-head">
+        <h2 id="ttl-leaderboard">TOP SCORES</h2>
+        <button class="arcade-btn close" type="button" data-close aria-label="Close scores">X</button>
+      </header>
+      <div class="modal-body">
+        <ol id="lb-list" class="scores"></ol>
+        <p class="note">Saved on this device only.</p>
+      </div>
+      <footer class="modal-foot"><button class="arcade-btn primary" type="button" data-close>DONE</button></footer>
+    </section>
+
+    <section id="dlg-analytics" class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="ttl-analytics" hidden>
+      <header class="modal-head">
+        <h2 id="ttl-analytics">STATS</h2>
+        <button class="arcade-btn close" type="button" data-close aria-label="Close stats">X</button>
+      </header>
+      <div class="modal-body">
+        <div id="an-tiles" class="tiles"></div>
+        <div id="an-buckets" class="buckets" aria-label="Score distribution"></div>
+        <p class="note">Anonymous, stored on this device only, never sent anywhere. <a href="dashboard.html">Open the full dashboard</a></p>
+      </div>
+      <footer class="modal-foot"><button class="arcade-btn primary" type="button" data-close>DONE</button></footer>
+    </section>
+  </div>
+
   <script src="themes.js"></script>
   <script src="logic.js"></script>
   <script src="fx.js"></script>
   <script src="perf.js"></script>
   <script src="analytics.js"></script>
   <script src="leaderboard.js"></script>
+  <script src="prefs.js"></script>
+  <script src="input-guard.js"></script>
   <script src="audio-engine.js"></script>
   <script src="ui.js"></script>
   <script src="game.js"></script>

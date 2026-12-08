@@ -30,6 +30,7 @@
     const elements = {}; // legacy: name -> HTMLAudioElement
     let ctx = null, sfxGain = null, musicGain = null;
     let musicSource = null, musicElement = null, musicName = null;
+    let pausedByMenu = false;
 
     function loadSettings() {
       try {
@@ -137,6 +138,18 @@
         musicName = null;
       },
       isMusicPlaying() { return musicName !== null; },
+      // Freezes all sound while a menu is open. Only resumes what this call suspended, so a context that is still
+      // waiting for the first gesture is never started by closing a menu.
+      setPaused(paused) {
+        if (mode === 'webaudio') {
+          if (!ctx) return;
+          if (paused && ctx.state === 'running') { pausedByMenu = true; const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); }
+          else if (!paused && pausedByMenu) { pausedByMenu = false; const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+        } else if (musicElement) {
+          if (paused) { pausedByMenu = true; musicElement.pause(); }
+          else if (pausedByMenu) { pausedByMenu = false; const p = musicElement.play(); if (p && p.catch) p.catch(() => {}); }
+        }
+      },
       setSfxVolume(v) { settings.sfxVolume = clampVolume(v); applyGains(); persist(); },
       setMusicVolume(v) { settings.musicVolume = clampVolume(v); applyGains(); persist(); },
       setSfxMuted(m) { settings.sfxMuted = !!m; applyGains(); persist(); },

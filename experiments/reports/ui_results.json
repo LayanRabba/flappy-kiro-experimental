@@ -1,0 +1,32 @@
+{
+  "tool": "Playwright MCP, headless Chromium, experiments/tools/ui_browser.js",
+  "run": "2026-12-08",
+  "passed": 52,
+  "failed": 0,
+  "viewports": [
+    "1280x800 desktop",
+    "390x844 phone portrait",
+    "844x390 phone landscape"
+  ],
+  "covered": [
+    "compact toolbar and removal of the old control bar",
+    "settings sections Audio, Appearance, Performance",
+    "pause while open (ghost, pipes and score frozen over 700 ms)",
+    "Space inside a dialog does not flap",
+    "Tab and Shift+Tab stay inside the dialog (24 presses)",
+    "Escape, X, DONE and backdrop all close",
+    "Escape with nothing open opens settings",
+    "input ignored for 200 ms after closing, then works",
+    "Space on a focused toolbar button opens it without flapping",
+    "scores and stats dialogs with data",
+    "every preference applies, is saved, and is restored after reload",
+    "corrupted saved values fall back safely",
+    "4 themes, 7 characters, 5 jump sounds preserved",
+    "mobile: no horizontal scroll, 44 px toolbar targets, full-screen dialog, touch pointer starts the game",
+    "no console errors or failed requests"
+  ],
+  "notes": [
+    "Touch input was simulated with PointerEvent(pointerType: 'touch') on a desktop browser, not a real phone.",
+    "Two earlier runs of this script failed: the first found that opening focus on the X button let Space close the dialog (fixed: the dialog itself takes focus); the mobile 'fills the screen' check measured mid-animation (script now waits)."
+  ]
+}

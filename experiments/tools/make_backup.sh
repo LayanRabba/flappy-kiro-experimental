@@ -78,7 +78,7 @@ You need: Git for Windows (https://git-scm.com), Node.js 18 or newer (https://no
    cd project
    node --test
    ```
-   Expect 95 tests, all passing.
+   All tests should pass (122 at the time of writing).
 5. Play the game. Run this in `project`, then open http://127.0.0.1:8083/app/index.html in your browser:
    ```powershell
    python -m http.server 8083 --bind 127.0.0.1

@@ -11,6 +11,7 @@ function fakeEnv(extra) {
     createBufferSource() { const s = { connect() {}, start() { log.starts++; log.loops.push(s.loop); }, stop() {} }; return s; }
     decodeAudioData(data) { return Promise.resolve({ duration: data.byteLength }); }
     resume() { log.resumed++; this.state = 'running'; return Promise.resolve(); }
+    suspend() { log.suspended = (log.suspended || 0) + 1; this.state = 'suspended'; return Promise.resolve(); }
   }
   const env = Object.assign({ AudioContextCtor: FakeContext, fetchFn: () => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }), now: (() => { let t = 0; return () => (t += 0.5); })() }, extra);
   return { env, log };
@@ -90,4 +91,34 @@ test('perf receives the cost of each play call, labelled by back end', async () 
   e.playSfx('a');
   assert.equal(costs.length, 1);
   assert.equal(costs[0][0], 'webaudio');
+});
+
+test('pausing suspends a running context and resumes only what it suspended', async () => {
+  const { env, log } = fakeEnv();
+  const e = A.createAudioEngine(env);
+  await e.load({});
+  e.resume(); // user gesture: context running, resumed once
+  e.setPaused(true);
+  assert.equal(log.suspended, 1);
+  e.setPaused(false);
+  assert.equal(log.resumed, 2);
+});
+test('closing a menu never starts a context that was still waiting for the first gesture', async () => {
+  const { env, log } = fakeEnv();
+  const e = A.createAudioEngine(env);
+  await e.load({});
+  e.setPaused(true); // context is still suspended: nothing to pause
+  e.setPaused(false);
+  assert.equal(log.suspended || 0, 0);
+  assert.equal(log.resumed, 0);
+});
+test('legacy mode pauses and resumes the music element', async () => {
+  const calls = [];
+  class FakeAudio { constructor() { this.currentTime = 0; } play() { calls.push('play'); return Promise.resolve(); } pause() { calls.push('pause'); } }
+  const e = A.createAudioEngine({ mode: 'legacy', AudioCtor: FakeAudio, now: () => 0 });
+  await e.load({ m: 'm.wav' });
+  e.startMusic('m');
+  e.setPaused(true);
+  e.setPaused(false);
+  assert.deepEqual(calls, ['play', 'pause', 'play']);
 });

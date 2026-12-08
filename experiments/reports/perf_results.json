@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-08",
+  "measuredAt": "2026-12-08 (rerun after the arcade UI work; first run earlier the same day gave the same picture)",
   "tool": "Playwright MCP, headless Chromium, experiments/tools/perf_compare.js",
   "durationPerConditionMs": 20000,
   "flapIntervalMs": 350,
@@ -25,8 +25,8 @@
       },
       "afterFlapFrames": {
         "n": 57,
-        "avgMs": 16.68,
-        "p95Ms": 16.8,
+        "avgMs": 16.66,
+        "p95Ms": 16.7,
         "p99Ms": 16.8,
         "maxMs": 16.8,
         "jank25": 0
@@ -46,7 +46,7 @@
       "presses": 57,
       "fps": 60,
       "allFrames": {
-        "n": 1204,
+        "n": 1205,
         "avgMs": 16.67,
         "p95Ms": 16.7,
         "p99Ms": 16.8,
@@ -55,14 +55,14 @@
       },
       "afterFlapFrames": {
         "n": 57,
-        "avgMs": 16.68,
-        "p95Ms": 16.7,
+        "avgMs": 16.67,
+        "p95Ms": 16.8,
         "p99Ms": 16.8,
         "maxMs": 16.8,
         "jank25": 0
       },
       "otherFrames": {
-        "n": 1147,
+        "n": 1148,
         "avgMs": 16.67,
         "p95Ms": 16.7,
         "p99Ms": 16.8,
@@ -72,7 +72,7 @@
       "audioCallCost": {
         "legacy": {
           "n": 57,
-          "avgMs": 0.1316,
+          "avgMs": 0.107,
           "p95Ms": 0.2,
           "maxMs": 0.3
         }
@@ -92,8 +92,8 @@
       },
       "afterFlapFrames": {
         "n": 57,
-        "avgMs": 16.67,
-        "p95Ms": 16.8,
+        "avgMs": 16.66,
+        "p95Ms": 16.7,
         "p99Ms": 16.8,
         "maxMs": 16.8,
         "jank25": 0
@@ -109,9 +109,9 @@
       "audioCallCost": {
         "webaudio": {
           "n": 57,
-          "avgMs": 0.0439,
+          "avgMs": 0.042,
           "p95Ms": 0.1,
-          "maxMs": 0.1
+          "maxMs": 0.2
         }
       }
     }

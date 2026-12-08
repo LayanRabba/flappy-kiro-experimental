@@ -10,12 +10,27 @@ Everything below was run on the workshop VM on 2026-12-08. "Measured" means a nu
 python3 -m http.server 8083 --bind 127.0.0.1      # from the repo root; 8081 is used by the original project, 8080 by the IDE
 # open http://127.0.0.1:8083/app/index.html
 node experiments/tools/mock-leaderboard-server.js 8082   # optional local leaderboard backend
-node --test                                              # 95 tests
+node --test                                              # 122 tests
 ```
 
-Query parameters: `?theme=midnight|sunset|cyberpunk|retro`, `?skin=original|classic|shy|angry|pumpkin|cyber|retro`, `?jump=orig_jump|jump_a_blip|jump_b_flutter|jump_c_boing|jump_d_soft`, `?audio=legacy`, `?perf=1`, `?lb=http://127.0.0.1:8082`. The page also has a control bar (SFX and music mute and volume, theme, ghost, jump sound, initials, perf overlay) and a link to the analytics dashboard (`app/dashboard.html`).
+Query parameters: `?theme=midnight|sunset|cyberpunk|retro`, `?skin=original|classic|shy|angry|pumpkin|cyber|retro`, `?jump=orig_jump|jump_a_blip|jump_b_flutter|jump_c_boing|jump_d_soft`, `?audio=legacy`, `?perf=1`, `?lb=http://127.0.0.1:8082`. The page has a compact toolbar (Settings, Scores, Stats) under the game. See "Arcade UI" below. The full analytics dashboard is `app/dashboard.html`.
 
 Showcase page with every image and a player for every sound: `experiments/showcase.html` (serve from the repo root, open `/experiments/showcase.html`).
+
+## Arcade UI
+
+The loose control bar and the side leaderboard were replaced by a compact toolbar with three buttons (SETTINGS, SCORES, STATS) and retro pixel-style dialogs. Screenshots: `experiments/previews/ui/` (desktop, phone portrait and landscape, all four themes).
+
+- **Settings dialog**, in three sections. *Audio*: sound effects switch and volume, music switch and volume, jump sound. *Appearance*: theme, character, leaderboard initials. *Performance*: FPS overlay switch, audio engine (Web Audio or classic HTMLAudio, applied after a reload, with a Reload button) and the last measured frame statistics. Every earlier control is kept: 4 themes, 7 characters, 5 jump sounds, both volumes.
+- **Scores and Stats dialogs**: the top 10 and a compact summary with a score histogram and a link to the full dashboard.
+- **Closing**: Escape, the X button, DONE, or a click on the dark backdrop. With no dialog open, Escape opens Settings (the usual pause key).
+- **Pause**: opening any dialog freezes the game (nothing updates, no frame time is recorded) and suspends sound. Closing resumes it, and the first frame after resuming gets dt 0, so nothing jumps.
+- **No accidental jumps**: Space and clicks on any control, button or dialog belong to that control and never reach the game. The dialog itself takes focus when it opens (not its first button), so Space or Enter right after opening presses nothing. After a dialog closes, game input is ignored for 200 ms. Closing blurs the focused control instead of returning focus to the toolbar button, otherwise the next Space would reopen Settings instead of flapping.
+- **Saved preferences**: theme, character, jump sound, initials, FPS overlay and audio engine are saved in `localStorage` key `fk.prefs.v1`; volume and mute stay in `fk.audio.v1`. Each value is validated on load, so tampered storage falls back to defaults. A URL parameter such as `?theme=` still wins for that page load.
+- **Responsive**: the game scales to the window and keeps its 3:4 shape, the toolbar matches its width, and dialogs become full-screen sheets below 560 px with touch targets of at least 44 px on the toolbar. Input uses `pointerdown`, which covers mouse, touch and pen. Dialog colours follow the active theme.
+- **Unchanged**: physics, collision, pipe gaps and difficulty. A test compares every numeric constant in `game.js` with the published version (`440b515`).
+
+Limits: touch was simulated with `PointerEvent(pointerType: 'touch')` in a desktop browser, not on a phone. Safari and Firefox were not checked. The Performance section's frame statistics only show data after at least one round.
 
 ## Results by experiment
 
@@ -28,7 +43,7 @@ Showcase page with every image and a player for every sound: `experiments/showca
 | 5 | Leaderboard | Done, local plus loopback mock backend | `app/leaderboard.js`, `experiments/tools/mock-leaderboard-server.js` | 7 + 5 unit tests, 4 browser checks | Mock backend is in-memory and has no authentication |
 | 6 | Performance | Done, measured | `app/perf.js`, `experiments/reports/perf_results.json`, `tests/perf-budget.test.js`, `.kiro/hooks/perf-budget-check.json` | 5 + 7 unit tests, one 20 s run per condition | Headless browser, no real audio device |
 | 7 | Kiro features | Partly done | `.kiro/agents/`, `.kiro/skills/flappy-kiro-experiments/`, `.kiro/settings/mcp.json` | Kiro CLI lists the 2 JSON agents and the pixelbolt server | IDE checkpoint UI not testable here |
-| 8 | Testing | Done | `tests/` (95 tests), `experiments/tools/e2e_browser.js`, `experiments/reports/e2e_results.json` | 95 of 95 unit tests, 26 of 26 browser checks | See "Not verified" |
+| 8 | Testing | Done | `tests/` (122 tests), `experiments/tools/e2e_browser.js`, `experiments/tools/ui_browser.js`, `experiments/reports/*_results.json` | 122 of 122 unit tests, 28 of 28 end-to-end checks, 52 of 52 UI checks | See "Not verified" |
 | 9 | Documentation | Done | this file, `experiments/showcase.html`, README section | Showcase page loads 48 images, 0 broken, 13 players | |
 | 10 | Backup | See the final report | `experiments/tools/make_backup.sh` | Script verifies the ZIP | |
 
@@ -98,17 +113,17 @@ The mock backend (`experiments/tools/mock-leaderboard-server.js`) listens on 127
 
 **Monitor.** `app/perf.js` records raw frame time on every frame (before the dt clamp), tags the first frame after each flap, and reports average, p50, p95, p99, max and the number of frames over 25 ms. It also records the time of each audio play call. Press the PERF button or use `?perf=1` for the overlay. The browser debug handle is `window.__fk.perf.summary()`.
 
-**Measurement** (`experiments/tools/perf_compare.js`, results in `experiments/reports/perf_results.json`). Headless Chromium through Playwright MCP, 20 s per condition, one real keyboard press every 350 ms (57 presses each), one injected `requestAnimationFrame` sampler identical for all three conditions, the same `jump.wav` in all three.
+**Measurement** (`experiments/tools/perf_compare.js`, results in `experiments/reports/perf_results.json`). The numbers below come from a rerun after the arcade UI work; the first run gave the same picture. Headless Chromium through Playwright MCP, 20 s per condition, one real keyboard press every 350 ms (57 presses each), one injected `requestAnimationFrame` sampler identical for all three conditions, the same `jump.wav` in all three.
 
 | Condition | Frames | Average frame | p95 | Max | Frames over 25 ms | Frames right after a jump: average / max | Audio call: average / max |
 |---|---|---|---|---|---|---|---|
-| Original published game (HTMLAudio) | 1205 | 16.67 ms | 16.7 | 16.8 | 0 | 16.68 / 16.8 ms | not instrumented |
-| Experimental, `?audio=legacy` | 1204 | 16.67 ms | 16.7 | 16.8 | 0 | 16.68 / 16.8 ms | 0.13 / 0.3 ms |
-| Experimental, Web Audio | 1204 | 16.67 ms | 16.7 | 16.8 | 0 | 16.67 / 16.8 ms | 0.044 / 0.1 ms |
+| Original published game (HTMLAudio) | 1205 | 16.67 ms | 16.7 | 16.8 | 0 | 16.66 / 16.8 ms | not instrumented |
+| Experimental, `?audio=legacy` | 1205 | 16.67 ms | 16.7 | 16.8 | 0 | 16.67 / 16.8 ms | 0.11 / 0.3 ms |
+| Experimental, Web Audio | 1204 | 16.67 ms | 16.7 | 16.8 | 0 | 16.66 / 16.7 ms | 0.042 / 0.2 ms |
 
 **Findings.**
 - All three ran at a steady 60 fps with no frame over 25 ms, including the frames right after a jump. The experimental build, which draws more (stars, particles, tilt), cost no measurable frame time in this environment.
-- The Web Audio play call was about three times cheaper than the HTMLAudio call (0.044 ms against 0.13 ms on average). Both are far below one frame (16.7 ms), so neither can explain a visible hitch by itself here.
+- The Web Audio play call was about three times cheaper than the HTMLAudio call (0.042 ms against 0.11 ms on average). Both are far below one frame (16.7 ms), so neither can explain a visible hitch by itself here.
 - **The jump stutter was not reproduced.** From these numbers the game code is not the cause. Code review of the loop (one `requestAnimationFrame`, no timers, no per-frame allocation) agrees.
 - **Caveats.** Audio went to a null sink, so real sound-device start-up latency, the most likely real-world cause of an occasional hitch on a first or idle play, was not exercised. The browser rounds timers to about 0.1 ms. There was one run per condition and no confidence interval. This environment (headless Chromium, local server) is not the remote, streamed browser where the stutter was reported.
 - **Is a fix needed?** No evidence says so. The Web Audio engine is available as a low-cost mitigation if the real device shows stalls.
@@ -135,22 +150,23 @@ The mock backend (`experiments/tools/mock-leaderboard-server.js`) listens on 127
 | Check | Result |
 |---|---|
 | Original unit tests | 40, all still pass and unchanged (the constants-drift test confirms the physics constants in `game.js` are untouched) |
-| New unit tests | 55 added (themes 4, fx 6, perf 5, analytics 6, leaderboard 7, audio engine 9, mock server 5, perf budget 7, assets 6). Total **95 of 95 pass** |
-| Browser end-to-end | 26 of 26 pass in `experiments/tools/e2e_browser.js`: starting by mouse click, flapping by Space, no page scroll, music start and stop, game over and restart, mute and volume controls, focus release, analytics counts, leaderboard, mock backend delivery, no network post without `?lb=`, dashboard, no external requests, no console error or warning, no failed or 4xx and 5xx request |
-| Theme screenshots | 12 captured, no console problems |
-| Earlier failed browser runs | Run 1: the dashboard had no favicon link, so the browser logged a 404 (fixed). Run 2: a check assumed an empty mock backend (made idempotent). The final run is clean. |
-| Not verified | Real audio output and how any sound or loop point actually sounds; touch input (out of scope); the real remote browser and CloudFront; Safari and Firefox; the `perf-budget-check` hook firing in the IDE; the Markdown agents; `kiro-cli chat` workflows; the visual look of every generated PNG |
+| New unit tests | 82 added (themes 4, fx 6, perf 5, analytics 6, leaderboard 7, audio engine 12, mock server 5, perf budget 7, assets 6, prefs 6, input guard 6, UI structure 12). Total **122 of 122 pass** |
+| Browser UI | 52 of 52 pass in `experiments/tools/ui_browser.js` (desktop 1280x800, phone 390x844 and 844x390): pause freezes the ghost, pipes and score; Space inside a dialog never flaps; Tab stays inside; Escape, X, DONE and backdrop close; 200 ms input grace; saved preferences restored after a reload; corrupted storage falls back; all 4 themes, 7 characters and 5 jump sounds present; no horizontal scroll; 44 px toolbar targets; full-screen phone dialog; a touch pointer starts the game. Two earlier runs failed: focus started on the X button so Space closed the dialog (fixed by focusing the dialog itself), and a size check measured mid-animation (script now waits) |
+| Browser end-to-end | 28 of 28 pass in `experiments/tools/e2e_browser.js`: starting by mouse click, flapping by Space, no page scroll, music start and stop, game over and restart, mute and volume controls, focus release, analytics counts, leaderboard, mock backend delivery, no network post without `?lb=`, dashboard, no external requests, no console error or warning, no failed or 4xx and 5xx request |
+| Theme screenshots | 12 in-game captures plus 15 UI captures in `experiments/previews/ui/`, no console problems |
+| Earlier failed browser runs | Run 1: the dashboard had no favicon link, so the browser logged a 404 (fixed). Run 2: a check assumed an empty mock backend (made idempotent). The final runs are clean. |
+| Not verified | Real touch devices; real audio output and how any sound or loop point actually sounds; touch input (out of scope); the real remote browser and CloudFront; Safari and Firefox; the `perf-budget-check` hook firing in the IDE; the Markdown agents; `kiro-cli chat` workflows; the visual look of every generated PNG |
 
 ## Differences from the original
 
 | | Original (published) | Experimental |
 |---|---|---|
 | Physics, collision, scoring, pipes | As specified | Identical. No numeric constant changed (tested) |
-| Look | One midnight theme, rectangles, one sprite | 4 themes, 7 Ghost skins, stars, particles, tilt, bobbing, score pop |
+| Look | One midnight theme, rectangles, one sprite | 4 themes, 7 Ghost skins, stars, particles, tilt, bobbing, score pop, arcade toolbar and dialogs |
 | Audio | 2 files, one `Audio` element each | 15 files, Web Audio engine, music, controls, selectable jump sound |
-| Extras | None | Analytics and dashboard, leaderboard, mock backend, perf monitor |
+| Extras | None | Analytics and dashboard, leaderboard, mock backend, perf monitor, pause and saved preferences |
 | Dependencies | None in `app/` | None in `app/`. `pixelbolt` ran through `npx` from a temp folder, not installed |
-| Tests | 40 | 95 |
+| Tests | 40 | 122 |
 
 The experimental build deliberately goes beyond the project steering (which says "no features beyond the spec"). It is a separate copy, and the steering and specs were left untouched. It serves on port 8083 because 8081 is held by the original project's server.
 

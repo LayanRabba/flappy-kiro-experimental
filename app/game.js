@@ -92,6 +92,13 @@
   const T = window.FlappyThemes;
   const FX = window.FlappyFx;
   const query = new URLSearchParams(window.location.search);
+  const SKIN_NAMES = ['original', 'classic', 'shy', 'angry', 'pumpkin', 'cyber', 'retro'];
+  const JUMP_NAMES = ['orig_jump', 'jump_a_blip', 'jump_b_flutter', 'jump_c_boing', 'jump_d_soft']; // must match JUMP_OPTIONS below
+  const IG = window.FlappyInputGuard;
+  // Saved choices. A URL parameter still wins for this page load, which keeps the test and showcase scripts working.
+  const prefs = window.FlappyPrefs.createPrefs(window.localStorage, { theme: T.THEME_ORDER, skin: SKIN_NAMES, jump: JUMP_NAMES }, window.FlappyLeaderboard.sanitizeName);
+  const audioParam = query.get('audio');
+  const audioModeChoice = audioParam === 'legacy' || audioParam === 'webaudio' ? audioParam : prefs.get().audioMode;
   const GROUND_Y = CANVAS_HEIGHT - GROUND_HEIGHT;
   const GAP_OPTS = {
     canvasHeight: CANVAS_HEIGHT,
@@ -133,7 +140,7 @@
     COLOR_TITLE = theme.title;
     buildSkyGradient();
   }
-  applyTheme(query.get('theme') || 'midnight');
+  applyTheme(query.get('theme') || prefs.get().theme);
   // Canvas text redraws every frame, so it picks up the font once loaded. Rejection is ignored.
   if (document.fonts) {
     document.fonts.load(FONT_LOAD_SPEC).catch(() => {});
@@ -147,7 +154,7 @@
   const analytics = window.FlappyAnalytics.createAnalytics(window.localStorage);
   const leaderboard = window.FlappyLeaderboard.createLeaderboard(window.localStorage);
   const audio = window.FlappyAudio.createAudioEngine({
-    mode: query.get('audio') === 'legacy' ? 'legacy' : 'webaudio',
+    mode: audioModeChoice,
     AudioContextCtor: window.AudioContext || window.webkitAudioContext,
     AudioCtor: window.Audio,
     fetchFn: (url) => window.fetch(url),
@@ -166,7 +173,7 @@
   const SOUND_FILES = { orig_game_over: 'assets/game_over.wav' };
   for (const o of JUMP_OPTIONS) SOUND_FILES[o.value] = o.file;
   for (const n of ['gameover_a_descend', 'score_a_ping', 'achievement_a_fanfare', 'music_arcade_loop']) SOUND_FILES[n] = AUDIO_DIR + n + '.wav';
-  let jumpSoundName = query.get('jump') || 'jump_a_blip';
+  let jumpSoundName = query.get('jump') || prefs.get().jump;
   if (!SOUND_FILES[jumpSoundName]) jumpSoundName = 'jump_a_blip';
   audio.load(SOUND_FILES);
   const MUSIC_NAME = 'music_arcade_loop';
@@ -175,7 +182,6 @@
   let ghostLoaded = false;
   let ghostSprite = null; // offscreen canvas at ghost.w x ghost.h, built once on load
   // Alternative Ghosts (experiments/assets/sprites). Loaded once at startup; they are 48x48 so they draw as-is.
-  const SKIN_NAMES = ['original', 'classic', 'shy', 'angry', 'pumpkin', 'cyber', 'retro'];
   const SKIN_FLAP_FRAMES = { classic: true, cyber: true, retro: true };
   const skinImages = {}; // name -> { idle, flap1, flap2 } (Image objects)
   function loadSkinImage(file) {
@@ -191,7 +197,7 @@
       skinImages[name].flap2 = loadSkinImage('pb_ghost_' + name + '_flap2.png');
     }
   }
-  let skinName = SKIN_NAMES.indexOf(query.get('skin')) >= 0 ? query.get('skin') : 'original';
+  let skinName = SKIN_NAMES.indexOf(query.get('skin')) >= 0 ? query.get('skin') : prefs.get().skin;
   let flapAnimTimer = 0; // s left of the flap animation
   // One-time smooth downscale. Halving step by step avoids the aliasing of a single large reduction.
   // Allocates canvases on load only, never in the loop.
@@ -360,7 +366,7 @@
     audio.playSfx('gameover_a_descend');
     emitCrashBurst();
     analytics.endRound(score);
-    if (leaderboard.submit(playerName, score) > 0 && uiControls) uiControls.renderLeaderboard();
+    if (leaderboard.submit(playerName, score) > 0 && uiControls) uiControls.refresh();
     submitRemoteScore(score);
   }
 
@@ -392,13 +398,28 @@
     }
   }
 
+  // Menus: while a dialog is open the game is paused (nothing updates) and input is ignored. For a short grace
+  // period after closing, input is ignored too, so the click or key that closed a dialog can never flap.
+  let paused = false;
+  let inputBlockedUntil = 0; // performance.now() ms
+  function isInputIgnored() {
+    return IG.shouldIgnoreInput({ paused, nowMs: performance.now(), blockedUntil: inputBlockedUntil });
+  }
   document.addEventListener('keydown', (event) => {
     if (event.code !== 'Space') return;
+    if (IG.isInteractiveTarget(event.target)) return; // Space belongs to the focused button, select or field
+    if (paused) return; // let the dialog scroll with Space instead of flapping
     event.preventDefault(); // stop page scroll
-    if (event.repeat) return;
+    if (event.repeat || isInputIgnored()) return;
     handleInput();
   });
-  canvas.addEventListener('mousedown', handleInput);
+  // pointerdown covers mouse, touch and pen with one event; preventDefault stops the duplicate emulated mouse events.
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
+    if (isInputIgnored()) return;
+    handleInput();
+  });
 
   // ---- Experimental effects state (never read by collision or scoring) ----
   const particles = FX.createParticles(PARTICLE_POOL);
@@ -406,9 +427,9 @@
   let animTime = 0; // s, runs in every state so stars twinkle and the Ghost bobs while waiting
   let scorePopAge = SCORE_POP_SECONDS; // >= duration means no pop is running
   let flashAlpha = 0;
-  let playerName = 'AAA';
+  let playerName = prefs.get().name;
   let uiControls = null;
-  let showPerf = query.get('perf') === '1';
+  let showPerf = query.get('perf') === '1' || prefs.get().showPerf;
   let perfText = '';
   let perfFrameCounter = 0;
   const remoteUrl = query.get('lb'); // optional mock backend, loopback only (see leaderboard.js)
@@ -652,6 +673,12 @@
 
   // ---- Game loop ----
   function frame(now) {
+    if (paused) { // a dialog is open: keep drawing the frozen scene, move nothing, record no frame time
+      lastTimestamp = null; // so the first frame after resuming gets dt 0 instead of the whole pause
+      draw();
+      requestAnimationFrame(frame);
+      return;
+    }
     const dt = L.clampDt(now, lastTimestamp, MAX_DT);
     if (lastTimestamp !== null) perf.record(now - lastTimestamp); // raw frame time, before the dt clamp
     lastTimestamp = now;
@@ -667,13 +694,27 @@
     themeOptions: T.THEME_ORDER.map((n) => ({ value: n, label: T.THEMES[n].label })),
     skinOptions: SKIN_NAMES.map((n) => ({ value: n, label: n })),
     jumpOptions: JUMP_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
-    current: { get theme() { return themeName; }, get skin() { return skinName; }, get jump() { return jumpSoundName; }, get name() { return playerName; } },
-    setTheme: applyTheme,
-    setSkin(name) { if (SKIN_NAMES.indexOf(name) >= 0) skinName = name; },
-    setJump(name) { if (SOUND_FILES[name]) jumpSoundName = name; },
-    setName(raw) { playerName = window.FlappyLeaderboard.sanitizeName(raw); },
-    togglePerf() { showPerf = !showPerf; },
-    leaderboardTop: () => leaderboard.top(5),
+    bootAudioMode: audioModeChoice,
+    current: {
+      get theme() { return themeName; }, get skin() { return skinName; }, get jump() { return jumpSoundName; }, get name() { return playerName; },
+      get showPerf() { return showPerf; }, get audioMode() { return prefs.get().audioMode === audioModeChoice || audioParam ? audioModeChoice : prefs.get().audioMode; },
+    },
+    setTheme(name) { applyTheme(name); prefs.set('theme', themeName); },
+    setSkin(name) { if (SKIN_NAMES.indexOf(name) >= 0) { skinName = name; prefs.set('skin', name); } },
+    setJump(name) { if (SOUND_FILES[name]) { jumpSoundName = name; prefs.set('jump', name); } },
+    setName(raw) { playerName = window.FlappyLeaderboard.sanitizeName(raw); prefs.set('name', playerName); },
+    setShowPerf(on) { showPerf = !!on; prefs.set('showPerf', showPerf); },
+    setAudioMode(mode) { prefs.set('audioMode', mode); }, // read at startup, so it applies after a reload
+    setPaused(on) {
+      if (paused === !!on) return;
+      paused = !!on;
+      audio.setPaused(paused);
+      if (!paused) inputBlockedUntil = performance.now() + IG.INPUT_GRACE_MS;
+    },
+    isPaused: () => paused,
+    perfSummary: () => perf.summary(),
+    analyticsSummary: () => analytics.summary(),
+    leaderboardTop: (n) => leaderboard.top(n || 5),
   };
   uiControls = window.FlappyUi.bind(api);
   window.__fk = { perf, analytics, leaderboard, audio, getState: () => state, getScore: () => score, api,
