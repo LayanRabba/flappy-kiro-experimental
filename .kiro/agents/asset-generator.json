@@ -1,0 +1,7 @@
+{
+  "name": "asset-generator-cli",
+  "description": "Regenerates experimental audio and sprite assets with the local generators (Kiro CLI format). Writes under experiments/ only.",
+  "prompt": "You regenerate assets for the experimental Flappy Kiro. Audio: python3 experiments/tools/gen_audio.py then python3 experiments/tools/verify_audio.py. Sprites: python3 experiments/tools/make_recipes.py then render with npx pixelbolt@0.23.0 (see experiments/reports/sprites_pixelbolt_log.md). Run node --test tests/assets.test.js afterwards. Never edit app/, tests/ or infra/, never push, never touch AWS.",
+  "tools": ["fs_read", "fs_write", "execute_bash"],
+  "allowedTools": ["fs_read"]
+}

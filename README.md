@@ -1,3 +1,9 @@
+# Flappy Kiro (experimental copy)
+
+> **This is the experimental branch, not the published game.** It adds themes, Web Audio, effects, local analytics and a local leaderboard on top of the finished project. It has no Git remote and was never pushed or deployed. See [EXPERIMENTS.md](EXPERIMENTS.md) for what was built, measured and what failed, and `experiments/showcase.html` for previews. Dev server port is 8083 here, because 8081 belongs to the original project.
+
+---
+
 # Flappy Kiro
 
 A retro, browser-based Flappy Bird-style game. Guide the ghost through the pipes.
