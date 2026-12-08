@@ -1,6 +1,6 @@
 # Flappy Kiro experiments
 
-This is an isolated experimental copy of Flappy Kiro, made from the published project at commit `440b515`. It has its own Git repository on branch `experimental` and **no remote**. Nothing in it was pushed, deployed or published. The AWS stack and the original project folder were not modified.
+This is an isolated experimental copy of Flappy Kiro, made from the published project at commit `440b515`. It has its own Git repository on branch `experimental`, created without a remote. During the session a remote named `origin` (`https://github.com/LayanRabba/flappy-kiro-experimental.git`) appeared in `.git/config`; I did not add it, and I never fetched from or pushed to it (no `refs/remotes` exist). Nothing in this copy was pushed, deployed or published. Remove it with `git remote remove origin` if it is unwanted. The AWS stack and the original project folder were not modified.
 
 Everything below was run on the workshop VM on 2026-12-08. "Measured" means a number a tool printed during this work. "Not verified" means I could not check it.
 

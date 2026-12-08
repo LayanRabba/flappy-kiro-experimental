@@ -1,6 +1,6 @@
 # Flappy Kiro (experimental copy)
 
-> **This is the experimental branch, not the published game.** It adds themes, Web Audio, effects, local analytics and a local leaderboard on top of the finished project. It has no Git remote and was never pushed or deployed. See [EXPERIMENTS.md](EXPERIMENTS.md) for what was built, measured and what failed, and `experiments/showcase.html` for previews. Dev server port is 8083 here, because 8081 belongs to the original project.
+> **This is the experimental branch, not the published game.** It adds themes, Web Audio, effects, local analytics and a local leaderboard on top of the finished project. It was never pushed or deployed (see the remote note in EXPERIMENTS.md). See [EXPERIMENTS.md](EXPERIMENTS.md) for what was built, measured and what failed, and `experiments/showcase.html` for previews. Dev server port is 8083 here, because 8081 belongs to the original project.
 
 ---
 
