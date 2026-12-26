@@ -50,38 +50,19 @@
   const COLOR_TEXT = '#ffffff';
   const COLOR_TEXT_OUTLINE = '#000000';
   let COLOR_TITLE = '#ffd23f'; // warm yellow highlight for the title
-  const COLOR_PANEL = 'rgba(0, 0, 0, 0.55)';
-  const COLOR_PANEL_BORDER = '#ffffff';
   const FONT = '"Press Start 2P", "Courier New", monospace';
   const FONT_LOAD_SPEC = '16px "Press Start 2P"';
   const TEXT_OUTLINE_WIDTH = 6; // px; stroke is centred on the glyph edge, so about 3 px shows
   // Press Start 2P is about 1 em per character, so each string must satisfy chars * size < 480 minus margin.
   const FONT_SIZE_SCORE = 32; // px
   const FONT_SIZE_TITLE = 32; // px, "FLAPPY KIRO" = 352 px wide
-  const FONT_SIZE_HINT = 16; // px, "OR CLICK TO START" = 272 px wide
-  const FONT_SIZE_HINT_MAIN = 20; // px, "PRESS SPACE" = 220 px wide
-  const FONT_SIZE_GAMEOVER = 28; // px, "GAME OVER" = 252 px wide
-  const FONT_SIZE_RESULT = 18; // px
-  const FONT_SIZE_RESTART = 14; // px, "SPACE OR CLICK" = 196 px wide
   const SCORE_Y = 60; // px
   const READY_TITLE_OFFSET_Y = -90; // px from canvas centre; title (centre y 230) sits above the Ghost top at 280
-  const READY_HINT_MAIN_OFFSET_Y = 80; // px from canvas centre; hint (centre y 400) sits below the Ghost sprite, above the ground at 560
-  const READY_HINT_SUB_OFFSET_Y = 116; // px from canvas centre; second hint line (centre y 436), same reason
-  const GAMEOVER_TITLE_OFFSET_Y = -70; // px from canvas centre
-  const GAMEOVER_SCORE_OFFSET_Y = -20; // px from canvas centre
-  const GAMEOVER_BEST_OFFSET_Y = 15; // px from canvas centre
-  const GAMEOVER_RESTART_OFFSET_Y = 65; // px from canvas centre
-  const GAMEOVER_RESTART_LINE_GAP = 25; // px between the two restart hint lines
-  const PANEL_WIDTH = 360; // px, fits inside the 480 px canvas with margin
-  const PANEL_TOP_OFFSET = -110; // px from canvas centre
-  const PANEL_HEIGHT = 235; // px
-  const PANEL_BORDER_WIDTH = 4; // px
 
   // ---- Experimental tuning (visual/audio only; physics constants above are untouched) ----
   const STAR_COUNT = 40;
   const STAR_DRIFT_FRACTION = 0.05; // of PIPE_SPEED
   const PARTICLE_POOL = 120;
-  const FLAP_ANIM_SECONDS = 0.18; // s of wing frames after a flap
   const SCORE_POP_SECONDS = 0.25; // s
   const MILESTONE_EVERY = 10; // Score step that plays the achievement sound and flashes the screen
   const FLASH_SECONDS = 0.35; // s
@@ -93,6 +74,15 @@
   const FX = window.FlappyFx;
   const query = new URLSearchParams(window.location.search);
   const SKIN_NAMES = ['original', 'classic', 'shy', 'angry', 'pumpkin', 'cyber', 'retro'];
+  const SKIN_LABELS = {
+    original: 'Original',
+    classic: 'Blue',
+    shy: 'Pink',
+    angry: 'Coral',
+    pumpkin: 'Orange',
+    cyber: 'Purple',
+    retro: 'Lime',
+  };
   const JUMP_NAMES = ['orig_jump', 'jump_a_blip', 'jump_b_flutter', 'jump_c_boing', 'jump_d_soft']; // must match JUMP_OPTIONS below
   const IG = window.FlappyInputGuard;
   // Saved choices. A URL parameter still wins for this page load, which keeps the test and showcase scripts working.
@@ -178,27 +168,9 @@
   audio.load(SOUND_FILES);
   const MUSIC_NAME = 'music_arcade_loop';
   // ---- Ghost ----
-  const ghostImage = new Image();
-  let ghostLoaded = false;
-  let ghostSprite = null; // offscreen canvas at ghost.w x ghost.h, built once on load
-  // Alternative Ghosts (experiments/assets/sprites). Loaded once at startup; they are 48x48 so they draw as-is.
-  const SKIN_FLAP_FRAMES = { classic: true, cyber: true, retro: true };
-  const skinImages = {}; // name -> { idle, flap1, flap2 } (Image objects)
-  function loadSkinImage(file) {
-    const img = new Image();
-    img.src = 'assets/exp/sprites/' + file;
-    return img;
-  }
-  for (const name of SKIN_NAMES) {
-    if (name === 'original') continue;
-    skinImages[name] = { idle: loadSkinImage('pb_ghost_' + name + '.png') };
-    if (SKIN_FLAP_FRAMES[name]) {
-      skinImages[name].flap1 = loadSkinImage('pb_ghost_' + name + '_flap1.png');
-      skinImages[name].flap2 = loadSkinImage('pb_ghost_' + name + '_flap2.png');
-    }
-  }
+  const ghostSprites = {};
+  const skinImagePath = (name) => name === 'original' ? 'assets/ghosty.png' : 'assets/characters/' + name + '.png';
   let skinName = SKIN_NAMES.indexOf(query.get('skin')) >= 0 ? query.get('skin') : prefs.get().skin;
-  let flapAnimTimer = 0; // s left of the flap animation
   // One-time smooth downscale. Halving step by step avoids the aliasing of a single large reduction.
   // Allocates canvases on load only, never in the loop.
   function prescaleGhost(source, targetW, targetH) {
@@ -224,14 +196,19 @@
     return out;
   }
 
-  ghostImage.onload = () => {
-    // Computed once: sprite height follows the image aspect ratio, hitbox is inset on all sides.
-    ghost.h = Math.round(ghost.w * ghostImage.naturalHeight / ghostImage.naturalWidth);
-    ghost.hitbox.h = ghost.h - 2 * HITBOX_MARGIN;
-    ghostSprite = prescaleGhost(ghostImage, ghost.w, ghost.h);
-    ghostLoaded = true;
-  };
-  ghostImage.src = 'assets/ghosty.png';
+  // Only the original determines the physics dimensions. All tints use its exact proportions.
+  for (const name of SKIN_NAMES) {
+    const image = new Image();
+    image.onload = () => {
+      const height = Math.round(ghost.w * image.naturalHeight / image.naturalWidth);
+      if (name === 'original') {
+        ghost.h = height;
+        ghost.hitbox.h = ghost.h - 2 * HITBOX_MARGIN;
+      }
+      ghostSprites[name] = prescaleGhost(image, ghost.w, height);
+    };
+    image.src = skinImagePath(name);
+  }
 
   const ghost = {
     x: GHOST_START_X,
@@ -251,7 +228,6 @@
     ghost.vy = -FLAP_VELOCITY; // set, not add, so repeated flaps behave consistently
     perf.markFlap();
     analytics.recordJump();
-    flapAnimTimer = FLAP_ANIM_SECONDS;
     emitFlapDust();
     audio.playSfx(jumpSoundName);
   }
@@ -334,7 +310,12 @@
   }
 
   // ---- Collision check (AABB) ----
-  let best = 0; // highest Score this session, memory only
+  const BEST_KEY = 'fk.best.v1';
+  let best = 0;
+  try {
+    const saved = Number(window.localStorage.getItem(BEST_KEY));
+    if (Number.isSafeInteger(saved) && saved >= 0) best = saved;
+  } catch (e) { /* storage may be unavailable */ }
 
   // Hitbox in world coordinates, inset from the sprite bounds. Height is set on image load.
   // One reused object avoids a per-frame allocation; callers only read it.
@@ -361,12 +342,16 @@
   function endRound() {
     if (state === 'gameover') return; // runs once per round
     state = L.nextState(state, 'collision');
-    if (score > best) best = score;
+    if (score > best) {
+      best = score;
+      try { window.localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* storage may be unavailable */ }
+    }
+    syncRoundControls();
     audio.stopMusic();
     audio.playSfx('gameover_a_descend');
     emitCrashBurst();
     analytics.endRound(score);
-    if (leaderboard.submit(playerName, score) > 0 && uiControls) uiControls.refresh();
+    leaderboard.submit(playerName, score);
     submitRemoteScore(score);
   }
 
@@ -382,20 +367,31 @@
     state = 'ready';
   }
 
-  // ---- Input handler: dispatches by state in one place ----
+  const startButton = document.getElementById('btn-start');
+  const restartButton = document.getElementById('btn-restart');
+  const startScreen = document.getElementById('start-screen');
+  const resultScreen = document.getElementById('game-over');
+  const resultScore = document.getElementById('result-score');
+  const resultBest = document.getElementById('result-best');
+  function syncRoundControls() {
+    startScreen.hidden = state !== 'ready';
+    resultScreen.hidden = state !== 'gameover';
+    resultScore.textContent = String(score);
+    resultBest.textContent = String(best);
+  }
+  function startRound() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    reset();
+    state = 'playing';
+    syncRoundControls();
+    audio.resume();
+    audio.startMusic(MUSIC_NAME);
+    analytics.startRound(themeName);
+  }
+  startButton.addEventListener('click', startRound);
+  restartButton.addEventListener('click', startRound);
   function handleInput() {
-    const previous = state;
-    state = L.nextState(state, 'input');
-    if (previous === 'gameover') {
-      reset(); // 'gameover' -> 'ready'; this input does not also flap
-    } else {
-      if (previous === 'ready') {
-        audio.resume(); // browsers need a user gesture before audio can start
-        audio.startMusic(MUSIC_NAME);
-        analytics.startRound(themeName);
-      }
-      flap(); // 'ready' -> 'playing' also flaps
-    }
+    if (state === 'playing') flap();
   }
 
   // Menus: while a dialog is open the game is paused (nothing updates) and input is ignored. For a short grace
@@ -410,8 +406,9 @@
     if (IG.isInteractiveTarget(event.target)) return; // Space belongs to the focused button, select or field
     if (paused) return; // let the dialog scroll with Space instead of flapping
     event.preventDefault(); // stop page scroll
-    if (event.repeat || isInputIgnored()) return;
-    handleInput();
+    if (event.repeat || (state === 'playing' && isInputIgnored())) return;
+    if (state === 'playing') handleInput();
+    else startRound();
   });
   // pointerdown covers mouse, touch and pen with one event; preventDefault stops the duplicate emulated mouse events.
   canvas.addEventListener('pointerdown', (event) => {
@@ -428,8 +425,7 @@
   let scorePopAge = SCORE_POP_SECONDS; // >= duration means no pop is running
   let flashAlpha = 0;
   let playerName = prefs.get().name;
-  let uiControls = null;
-  let showPerf = query.get('perf') === '1' || prefs.get().showPerf;
+  let showPerf = query.get('perf') === '1';
   let perfText = '';
   let perfFrameCounter = 0;
   const remoteUrl = query.get('lb'); // optional mock backend, loopback only (see leaderboard.js)
@@ -462,7 +458,6 @@
   function updateEffects(dt) {
     animTime += dt;
     particles.update(dt);
-    if (flapAnimTimer > 0) flapAnimTimer = Math.max(0, flapAnimTimer - dt);
     if (scorePopAge < SCORE_POP_SECONDS) scorePopAge += dt;
     if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - (FLASH_MAX_ALPHA / FLASH_SECONDS) * dt);
     if (state === 'playing') FX.scrollStars(stars, PIPE_SPEED * STAR_DRIFT_FRACTION * dt, CANVAS_WIDTH);
@@ -496,19 +491,6 @@
     ctx.restore();
   }
 
-  function drawPanel(cx, top) {
-    const left = cx - PANEL_WIDTH / 2;
-    ctx.save();
-    ctx.fillStyle = COLOR_PANEL;
-    ctx.fillRect(left, top, PANEL_WIDTH, PANEL_HEIGHT);
-    ctx.strokeStyle = COLOR_PANEL_BORDER;
-    ctx.lineWidth = PANEL_BORDER_WIDTH;
-    ctx.strokeRect(
-      left + PANEL_BORDER_WIDTH / 2, top + PANEL_BORDER_WIDTH / 2,
-      PANEL_WIDTH - PANEL_BORDER_WIDTH, PANEL_HEIGHT - PANEL_BORDER_WIDTH
-    );
-    ctx.restore();
-  }
 
   function drawStars() {
     ctx.fillStyle = theme.star;
@@ -576,15 +558,8 @@
     }
   }
 
-  function currentGhostImage() {
-    if (skinName === 'original') return ghostLoaded ? ghostSprite : null;
-    const set = skinImages[skinName];
-    let img = set.idle;
-    if (set.flap1 && flapAnimTimer > 0) img = flapAnimTimer > FLAP_ANIM_SECONDS / 2 ? set.flap1 : set.flap2;
-    return img.complete && img.naturalWidth > 0 ? img : null;
-  }
   function drawGhost() {
-    const img = currentGhostImage();
+    const img = ghostSprites[skinName] || ghostSprites.original;
     if (!img) return; // first frame may precede image load
     const bob = state === 'ready' ? FX.ghostBob(animTime) : 0; // visual only; ghost.y and the Hitbox never move
     const cx = Math.round(ghost.x) + ghost.w / 2;
@@ -637,15 +612,7 @@
     const cy = CANVAS_HEIGHT / 2;
     if (state === 'ready') {
       drawText('FLAPPY KIRO', cx, cy + READY_TITLE_OFFSET_Y, FONT_SIZE_TITLE, COLOR_TITLE);
-      drawText('PRESS SPACE', cx, cy + READY_HINT_MAIN_OFFSET_Y, FONT_SIZE_HINT_MAIN);
-      drawText('OR CLICK TO START', cx, cy + READY_HINT_SUB_OFFSET_Y, FONT_SIZE_HINT);
-    } else if (state === 'gameover') {
-      drawPanel(cx, cy + PANEL_TOP_OFFSET);
-      drawText('GAME OVER', cx, cy + GAMEOVER_TITLE_OFFSET_Y, FONT_SIZE_GAMEOVER);
-      drawText('SCORE ' + score, cx, cy + GAMEOVER_SCORE_OFFSET_Y, FONT_SIZE_RESULT);
-      drawText('BEST ' + best, cx, cy + GAMEOVER_BEST_OFFSET_Y, FONT_SIZE_RESULT);
-      drawText('SPACE OR CLICK', cx, cy + GAMEOVER_RESTART_OFFSET_Y, FONT_SIZE_RESTART);
-      drawText('TO RESTART', cx, cy + GAMEOVER_RESTART_OFFSET_Y + GAMEOVER_RESTART_LINE_GAP, FONT_SIZE_RESTART);
+
     }
   }
 
@@ -692,7 +659,11 @@
   const api = {
     audio,
     themeOptions: T.THEME_ORDER.map((n) => ({ value: n, label: T.THEMES[n].label })),
-    skinOptions: SKIN_NAMES.map((n) => ({ value: n, label: n })),
+    skinOptions: SKIN_NAMES.map((name) => ({
+      value: name,
+      label: SKIN_LABELS[name],
+      image: skinImagePath(name),
+    })),
     jumpOptions: JUMP_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
     bootAudioMode: audioModeChoice,
     current: {
@@ -716,7 +687,7 @@
     analyticsSummary: () => analytics.summary(),
     leaderboardTop: (n) => leaderboard.top(n || 5),
   };
-  uiControls = window.FlappyUi.bind(api);
+  window.FlappyUi.bind(api);
   window.__fk = { perf, analytics, leaderboard, audio, getState: () => state, getScore: () => score, api,
     // Read-only copy for the automated browser bot (experiments/tools); the game never calls it.
     snapshot: () => ({ state, score, best, ghost: { x: ghost.x, y: ghost.y, vy: ghost.vy, w: ghost.w, h: ghost.h }, pipes: pipes.map((p) => ({ x: p.x, gapY: p.gapY, gapH: p.gapH })), pipeWidth: PIPE_WIDTH }) };

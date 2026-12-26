@@ -17,30 +17,27 @@ const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 
 test('every id that ui.js looks up exists in index.html', () => {
   const wanted = [...ui.matchAll(/\$\('([a-z-]+)'\)/g)].map((m) => m[1]);
-  assert.ok(wanted.length > 20);
+  assert.ok(wanted.length >= 8);
   for (const id of wanted) assert.ok(ids.has(id), 'missing #' + id);
 });
-test('the old cluttered control bar is gone and a compact toolbar replaces it', () => {
-  assert.doesNotMatch(html, /id="controls"/);
-  assert.doesNotMatch(html, /id="leaderboard"/);
-  assert.match(html, /<nav id="toolbar"/);
-  const buttons = html.match(/<nav id="toolbar"[\s\S]*?<\/nav>/)[0].match(/<button/g);
-  assert.equal(buttons.length, 3); // Settings, Scores, Stats
-  for (const id of ['btn-settings', 'btn-leaderboard', 'btn-analytics']) assert.ok(ids.has(id), id);
+test('round buttons are inside the cabinet and the old toolbar is removed', () => {
+  assert.doesNotMatch(html, /id="(?:toolbar|dlg-leaderboard|dlg-analytics|btn-main-menu)"/);
+  assert.match(html, /id="game-over"[\s\S]*id="btn-restart"[\s\S]*id="btn-settings"[\s\S]*<\/main>/);
 });
-test('settings are organised into Audio, Appearance and Performance sections', () => {
-  const settings = html.match(/<section id="dlg-settings"[\s\S]*?<\/section>\s*<section id="dlg-leaderboard"/)[0];
+test('settings are organised into Audio and Appearance sections', () => {
+  const settings = html.match(/<section id="dlg-settings"[\s\S]*?<\/section>[\s\S]*?<script src="themes.js"/)[0];
   const headings = [...settings.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((m) => m[1]);
-  assert.deepEqual(headings, ['AUDIO', 'APPEARANCE', 'PERFORMANCE']);
+  assert.deepEqual(headings, ['AUDIO', 'APPEARANCE']);
 });
-test('all earlier controls survive inside the settings dialog', () => {
-  const settings = html.match(/<section id="dlg-settings"[\s\S]*?<section id="dlg-leaderboard"/)[0];
-  for (const id of ['btn-sfx', 'vol-sfx', 'btn-music', 'vol-music', 'sel-jump', 'sel-theme', 'sel-skin', 'inp-name', 'btn-perf']) {
+test('settings retain audio controls and expose a visual character picker', () => {
+  const settings = html.match(/<section id="dlg-settings"[\s\S]*?<script src="themes.js"/)[0];
+  assert.doesNotMatch(settings, /inp-name|h-performance|sel-engine|perf-readout|sel-skin/);
+  for (const id of ['btn-sfx', 'vol-sfx', 'btn-music', 'vol-music', 'sel-jump', 'sel-theme', 'character-options']) {
     assert.ok(settings.includes('id="' + id + '"'), id);
   }
 });
 test('dialogs are accessible: role, aria-modal, a label and a close button', () => {
-  for (const name of ['settings', 'leaderboard', 'analytics']) {
+  for (const name of ['settings']) {
     const dlg = html.match(new RegExp('<section id="dlg-' + name + '"[^>]*>'))[0];
     assert.match(dlg, /role="dialog"/);
     assert.match(dlg, /aria-modal="true"/);
@@ -51,7 +48,7 @@ test('dialogs are accessible: role, aria-modal, a label and a close button', () 
   for (const sw of html.match(/<button[^>]*class="switch"[^>]*>/g)) assert.match(sw, /role="switch"/);
 });
 test('dialogs take focus themselves so Space right after opening presses nothing', () => {
-  for (const name of ['settings', 'leaderboard', 'analytics']) assert.match(html.match(new RegExp('<section id="dlg-' + name + '"[^>]*>'))[0], /tabindex="-1"/);
+  for (const name of ['settings']) assert.match(html.match(new RegExp('<section id="dlg-' + name + '"[^>]*>'))[0], /tabindex="-1"/);
   assert.match(ui, /function focusDialog\(dialog\) \{ dialog\.focus\(\); \}/);
   assert.doesNotMatch(ui, /querySelector\(FOCUSABLE\)\.focus|first\.focus\(\);\s*\n\s*\}\s*\n\s*function show/);
 });
@@ -81,12 +78,25 @@ test('the skin and jump lists used for validation match the real options', () =>
   const jumpNames = game.match(/const JUMP_NAMES = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1));
   const optionValues = [...game.matchAll(/\{ value: '([a-z_]+)', label: '[A-Za-z]+', file:/g)].map((m) => m[1]);
   assert.deepEqual(jumpNames, optionValues);
-  for (const s of skins.filter((n) => n !== 'original')) assert.ok(fs.existsSync(path.join(app, 'assets', 'exp', 'sprites', 'pb_ghost_' + s + '.png')), s);
+  for (const s of skins.filter((n) => n !== 'original')) assert.ok(fs.existsSync(path.join(app, 'assets', 'characters', s + '.png')), s);
 });
 test('physics and difficulty constants are untouched by the UI work', () => {
   const orig = require('node:child_process').execFileSync('git', ['show', '440b515:app/game.js'], { cwd: path.join(__dirname, '..'), encoding: 'utf8' });
   const grab = (src) => Object.fromEntries([...src.matchAll(/^\s*const ([A-Z][A-Z0-9_]*) = (-?\d+(?:\.\d+)?);/gm)].map((m) => [m[1], Number(m[2])]));
   const before = grab(orig);
   const now = grab(game);
-  for (const k of Object.keys(before)) assert.equal(now[k], before[k], k);
+  for (const k of Object.keys(before)) if (!/^(?:PANEL_|GAMEOVER_|READY_HINT_|FONT_SIZE_(?:HINT|GAMEOVER|RESULT|RESTART))/.test(k)) assert.equal(now[k], before[k], k);
+});
+
+
+test('character labels use color names while preserving saved IDs', () => {
+  const labels = game.match(/const SKIN_LABELS = \{([^}]+)\}/)[1];
+  const entries = [...labels.matchAll(/(\w+): '([^']+)'/g)].map(([, id, label]) => [id, label]);
+  assert.deepEqual(entries, [
+    ['original', 'Original'], ['classic', 'Blue'], ['shy', 'Pink'],
+    ['angry', 'Coral'], ['pumpkin', 'Orange'], ['cyber', 'Purple'], ['retro', 'Lime'],
+  ]);
+  assert.match(game, /value: name,\s*label: SKIN_LABELS\[name\]/);
+  assert.match(ui, /name\.textContent = option\.label/);
+  assert.match(ui, /card\.append\(radio, tile\)/);
 });
