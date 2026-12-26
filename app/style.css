@@ -7,11 +7,10 @@
   --text: #e8ecff;
   --muted: #8a93c4;
   --font: "Press Start 2P", "Courier New", monospace;
-  --toolbar-h: 64px;
-  --game-w: min(100vw, calc((100vh - var(--toolbar-h)) * 0.75), 640px);
+  --game-w: min(100vw, calc(100vh * 0.75), 640px);
 }
 @supports (height: 100dvh) {
-  :root { --game-w: min(100vw, calc((100dvh - var(--toolbar-h)) * 0.75), 640px); }
+  :root { --game-w: min(100vw, calc(100dvh * 0.75), 640px); }
 }
 * { box-sizing: border-box; }
 html, body {
@@ -30,7 +29,7 @@ body {
 }
 body.modal-open { overflow: hidden; }
 
-#cabinet { width: var(--game-w); display: flex; flex-direction: column; }
+#cabinet { width: var(--game-w); position: relative; container-type: inline-size; }
 #game {
   display: block;
   width: 100%;
@@ -41,8 +40,28 @@ body.modal-open { overflow: hidden; }
   user-select: none;
   -webkit-user-select: none;
 }
-#toolbar { display: flex; gap: 8px; padding: 10px 0; min-height: var(--toolbar-h); }
-#toolbar .arcade-btn { flex: 1; }
+.game-overlay { position: absolute; inset: 0; display: grid; place-items: center; }
+.game-overlay[hidden] { display: none; }
+#start-screen { align-content: start; padding-top: 79%; }
+.start-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.start-actions .arcade-btn { font-size: clamp(7px, 2.5cqw, 10px); padding-inline: clamp(4px, 3cqw, 12px); }
+.result-panel {
+  width: 85%;
+  max-width: 420px;
+  padding: clamp(10px, 5cqw, 28px);
+  text-align: center;
+  background: rgba(9, 13, 30, 0.88);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.48), inset 0 2px var(--edge);
+  backdrop-filter: blur(4px);
+  border-radius: 14px;
+}
+.result-panel h1 { font-size: clamp(12px, 5cqw, 25px); margin: 0; line-height: 1.4; }
+.result-scores { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: clamp(8px, 5cqw, 24px) 0; }
+.result-scores div { background: rgba(255,255,255,0.06); border-radius: 8px; padding: clamp(4px, 3cqw, 14px) 2px; min-width: 0; }
+.result-scores dt { font-size: clamp(7px, 2.7cqw, 11px); color: var(--muted); }
+.result-scores dd { margin: 8px 0 0; font-size: clamp(10px, 4.5cqw, 22px); color: var(--accent); }
+.result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.result-actions .arcade-btn { font-size: clamp(7px, 2.5cqw, 10px); padding-inline: clamp(3px, 2cqw, 10px); }
 
 /* ---- pixel buttons ---- */
 .arcade-btn, .switch, select, input[type="text"] {
@@ -129,13 +148,35 @@ a { color: var(--accent); }
   .modal-body { flex: 1; }
   .row { flex-wrap: wrap; }
   select { max-width: 100%; flex: 1; }
-  #toolbar .arcade-btn { font-size: 9px; padding: 10px 4px; }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  :root { --toolbar-h: 52px; }
-  #toolbar { padding: 6px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .modal { animation: none; }
   .arcade-btn:active, .switch:active { transform: none; }
+}
+/* Settings use the selected palette, with larger labels and native radio navigation. */
+#dlg-settings { width: min(94vw, 570px); color: var(--text); }
+#dlg-settings .modal-head, #dlg-settings .modal-foot { padding: 12px 20px; }
+#dlg-settings .modal-body { padding: 16px 20px 22px; }
+#dlg-settings .group + .group { margin-top: 24px; }
+#dlg-settings .group h3 { font-size: 11px; border-bottom: 1px solid var(--edge); }
+#dlg-settings .row { padding-block: 5px; }
+#dlg-settings .label, .character-picker legend { font: 600 15px/1.4 system-ui, sans-serif; }
+#dlg-settings select { font: 600 14px system-ui, sans-serif; }
+.arcade-btn.primary { color: var(--panel); background: var(--accent); }
+.arcade-btn.primary:hover { color: var(--panel); }
+.character-picker { border: 0; padding: 0; margin: 16px 0 0; min-inline-size: 0; }
+.character-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; margin-top: 8px; }
+.character-options label { position: relative; cursor: pointer; }
+.character-options input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.character-options label > span {
+  display: grid; justify-items: center; align-content: start; gap: 6px;
+  height: 100%; padding: 8px 4px; border: 2px solid var(--edge); border-radius: 8px;
+  background: var(--panel-2); color: var(--text); text-align: center;
+  font: 600 12px/1.25 system-ui, sans-serif;
+}
+.character-options img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+.character-options input:checked + span { border-color: var(--accent); color: var(--panel); background: var(--accent); }
+.character-options input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 560px) {
+  #dlg-settings { width: 100%; }
 }
